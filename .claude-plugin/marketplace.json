@@ -1,0 +1,17 @@
+{
+  "name": "gdoc-surgical",
+  "owner": {
+    "name": "Brian Arfi",
+    "url": "https://brianarfi.com"
+  },
+  "metadata": {
+    "description": "Edit a live Google Doc in place without overwriting it: small guarded edits, undo, a three-way merge for large rewrites, and review comments."
+  },
+  "plugins": [
+    {
+      "name": "gdoc-surgical",
+      "source": "./",
+      "description": "Edit a live Google Doc in place without overwriting it: small guarded edits, undo, a three-way merge for large rewrites, and review comments."
+    }
+  ]
+}

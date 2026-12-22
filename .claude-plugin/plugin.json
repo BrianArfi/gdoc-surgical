@@ -1,0 +1,19 @@
+{
+  "name": "gdoc-surgical",
+  "version": "2.0.0",
+  "description": "Edit a live Google Doc in place without overwriting it: small guarded edits, undo, a three-way merge for large rewrites, and review comments.",
+  "author": {
+    "name": "Brian Arfi",
+    "url": "https://brianarfi.com"
+  },
+  "homepage": "https://brianarfi.com/skills/gdoc-surgical",
+  "repository": "https://github.com/BrianArfi/gdoc-surgical",
+  "license": "Apache-2.0",
+  "keywords": [
+    "google-docs",
+    "document",
+    "editing",
+    "merge",
+    "comments"
+  ]
+}

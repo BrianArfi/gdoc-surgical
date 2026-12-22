@@ -7,7 +7,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'skills', 'gdoc-surgical', 'scripts'))
 
-from gdoclib import __version__, cli, commands  # noqa: E402
+from gdoclib import __version__, cli, commands, comments, sync, tools  # noqa: E402
 
 
 def changelog(mode):
@@ -28,7 +28,7 @@ def main(argv=None):
         print(changelog(cli_mode[0] if cli_mode else 'list'))
         return 0
     # 1.0 allowed flags before the command.
-    names = cli.COMMANDS + commands.NAMES
+    names = cli.COMMANDS + commands.NAMES + sync.NAMES + comments.NAMES + tools.NAMES
     for i, word in enumerate(argv):
         if word in names and (i == 0 or not argv[i - 1].startswith('--')):
             argv.insert(0, argv.pop(i))

@@ -1,2 +1,1 @@
-google-api-python-client>=2.0
-google-auth-oauthlib>=1.0
+# Nothing to install since 2.0.0: the scripts use the Python standard library only.
