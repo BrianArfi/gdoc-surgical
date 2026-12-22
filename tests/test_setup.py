@@ -15,7 +15,7 @@ import pytest
 
 from support import api, new_service  # noqa: F401  (sets the path and the cache folder)
 
-from gdoclib import ERROR, NOT_FOUND, OK, GdocError, auth, cli, commands, tools
+from gdoclib import ERROR, NOT_FOUND, OK, GdocError, auth, cli, commands, comments, sync, tools
 
 TOKEN = 'made-up-access'
 DISABLED = 'Google Docs API has not been used in project 1 before or it is disabled.'
@@ -204,6 +204,10 @@ def test_a_typo_gets_the_nearest_word_not_a_wall(capsys):
     assert 'Did you mean --find?' in flag and flag.count('\n') == 1 and len(flag) < 160
     assert cli.main(['set-cel', 'demo']) == NOT_FOUND
     assert 'Did you mean set-cell?' in capsys.readouterr().err
+    assert cli.main(['edit', 'demo']) == NOT_FOUND                         # another word for it, not the nearest spelling
+    assert 'Did you mean replace?' in capsys.readouterr().err
+    names = cli.COMMANDS + commands.NAMES + sync.NAMES + comments.NAMES + tools.NAMES
+    assert set(cli.MEANT.values()) <= set(names) and not set(cli.MEANT) & set(names)
 
 
 def test_no_revoke_address_anywhere():

@@ -7,6 +7,13 @@ import sys
 from . import NOT_FOUND, OK, GdocError, Parser, __version__, did_you_mean, md, model
 
 COMMANDS = ('outline', 'find', 'read')
+# Words people type first, and the commands that do that.
+MEANT = {'edit': 'replace', 'change': 'replace', 'update': 'replace', 'fix': 'replace', 'rewrite': 'replace',
+         'show': 'read', 'cat': 'read', 'get': 'read', 'open': 'read', 'search': 'find', 'grep': 'find',
+         'toc': 'outline', 'list': 'outline', 'ls': 'outline', 'headings': 'outline', 'add': 'insert', 'write': 'insert',
+         'cell': 'set-cell', 'table': 'set-cell', 'row': 'add-row', 'column': 'add-col', 'bold': 'style', 'format': 'style',
+         'remove': 'delete', 'rm': 'delete', 'revert': 'undo', 'rollback': 'undo', 'restore': 'undo', 'comment': 'comments',
+         'reply': 'comments', 'upload': 'push', 'sync': 'push', 'download': 'pull', 'export': 'pull', 'login': 'auth'}
 CAP = 20
 
 
@@ -198,7 +205,8 @@ def main(argv=None):
         return OK
     if not argv or argv[0] not in names:
         print('%sUsage: gdoc.py COMMAND DOC (DOC = id, URL or demo). All commands: gdoc.py --help' % (
-            'ERROR no command "%s".%s ' % (argv[0], did_you_mean(argv[0], names)) if argv else ''), file=sys.stderr)
+            'ERROR no command "%s".%s ' % (argv[0], ' Did you mean %s?' % MEANT[argv[0]] if argv[0] in MEANT
+                                           else did_you_mean(argv[0], names)) if argv else ''), file=sys.stderr)
         return NOT_FOUND
     try:
         if argv[0] in commands.NAMES:
