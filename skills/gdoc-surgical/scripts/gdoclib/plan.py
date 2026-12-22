@@ -396,7 +396,8 @@ def op_set_cell(ctx, op):
                         'Nothing changed.' % (r, c, _name(table), short(str(expect), 60),
                                               short(cell.text, 120)), NOT_FOUND)
     if len(cell.paras) != len(cell.blocks) or not cell.paras:
-        raise GdocError('This cell holds a table. Edit the inner table instead.', NOT_FOUND)
+        raise GdocError('This cell holds a table. Change text in it with replace --find, '
+                        'or edit the cell in the browser.', NOT_FOUND)
     flow = model.Flow(table.seg, cell.paras)
     edit_flow(ctx.batch, flow, 0, len(flow.text) - 1, new)
     ctx.batch.lines.append('%s: "%s" -> "%s"' % (

@@ -370,17 +370,28 @@ class Rewind(object):
                     self._cell(key, k, r, c, cell)
 
     def _cell(self, key, k, r, c, want):
-        def blocks():
-            return self.seg(key).blocks[k].rows[r].cells[c].blocks
+        self._blocks(key, lambda: self.seg(key).blocks[k].rows[r].cells[c].blocks, want)
 
+    def _blocks(self, key, blocks, want):
+        """Make the content of one cell, returned by blocks(), read like `want`."""
         have = records(blocks())
-        if any(x['k'] != 'p' for x in have + want):
-            _refuse('A table inside a table changed.')
         if len(have) == len(want) and all(_pairable(a, b) for a, b in zip(have, want)):
             for n in range(len(want) - 1, -1, -1):
-                if have[n] != want[n]:
+                if have[n] == want[n]:
+                    continue
+                if want[n]['k'] == 'p':
                     self._para(key, lambda n=n: blocks()[n], want[n])
+                    continue
+                # a table inside this cell: same shape, text changed inside it
+                if not _same_shape(have[n], want[n]):
+                    _refuse('A table inside a table changed its shape.')
+                for r, row in enumerate(want[n]['rows']):
+                    for c, cell in enumerate(row):
+                        self._blocks(key, lambda n=n, r=r, c=c:
+                                     blocks()[n].rows[r].cells[c].blocks, cell)
             return
+        if any(x['k'] != 'p' for x in have + want):
+            _refuse('It would have to recreate a table inside a table.')
         if any(x['objs'] for x in have):
             _refuse('A cell holds an image or a chip.')
         specs = [_spec(x) for x in want]
@@ -428,6 +439,8 @@ class Rewind(object):
     def _add_line(self, key, k, i, cells, rows):
         """Insert one row or column so that it becomes number i, and fill it."""
         specs = [[_spec(p) for p in cell] for cell in cells]
+        if any(p['kind'] != 'p' for cell in specs for p in cell):
+            _refuse('It would have to recreate a table inside a table.')
         seg = self.seg(key)
         after = i > 0
         where = i - 1 if after else 0
