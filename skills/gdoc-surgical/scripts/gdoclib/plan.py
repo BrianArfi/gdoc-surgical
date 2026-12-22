@@ -651,8 +651,9 @@ def op_delete(ctx, op):
     if model.fold(str(op['expect'])) not in model.fold(text):
         raise GdocError('The %s does not contain --expect "%s". It is: "%s". Nothing deleted.'
                         % (what, short(str(op['expect']), 60), short(text, 120)), NOT_FOUND)
-    delete_blocks(ctx.batch, seg, blocks, a, b)
-    ctx.batch.lines.append('%s deleted (%d block(s)): "%s"' % (what, b - a + 1, short(text, 100)))
+    note = delete_blocks(ctx.batch, seg, blocks, a, b)
+    ctx.batch.lines.append('%s deleted (%d block(s)): "%s"%s'
+                           % (what, b - a + 1, short(text, 100), note and '; ' + note))
 
 
 OPS = {

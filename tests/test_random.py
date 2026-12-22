@@ -232,9 +232,10 @@ def edit_phrase(rng, word, tabs):
     if how == 'change':
         part = [a, sp, [word(), b[1]]]
     elif how == 'add':
-        # typed text takes the style before it, but never stretches a link
-        style = dict((k, v) for k, v in a[1].items() if k != 'link')
-        part = [a, [' ', style], [word(), style], sp, b]
+        # typed before the second word, so it takes the style of the space
+        # before it, and never stretches a link
+        style = dict((k, v) for k, v in sp[1].items() if k != 'link')
+        part = [a, sp, [word(), style], [' ', style], b]
     else:
         part = [a]
     p['items'][i:i + 3] = part
@@ -245,6 +246,8 @@ def edit_link(rng, word, tabs):
     p, i = with_word(rng, tabs)
     if p is None:
         return None
+    if p['items'][i][1].get('link') == {'url': URL}:
+        return None
     p['items'][i] = [p['items'][i][0], dict(p['items'][i][1], link={'url': URL})]
     return 'link', ['--find', p['items'][i][0], '--url', URL]
 
@@ -254,6 +257,8 @@ def edit_style(rng, word, tabs):
     if p is None:
         return None
     name = rng.choice(['bold', 'italic', 'underline'])
+    if p['items'][i][1].get(name):
+        return None
     p['items'][i] = [p['items'][i][0], dict(p['items'][i][1], **{name: True})]
     return 'style', ['--find', p['items'][i][0], '--' + name]
 
@@ -262,7 +267,7 @@ def edit_heading(rng, word, tabs):
     p, i = with_word(rng, tabs)
     if p is None:
         return None
-    level = rng.randint(1, 3)
+    level = rng.choice([n for n in (1, 2, 3) if p['named'] != 'HEADING_%d' % n])
     p['named'] = 'HEADING_%d' % level
     return 'style', ['--find', p['items'][i][0], '--heading', str(level)]
 
@@ -383,7 +388,12 @@ def edit_delete(rng, word, tabs):
         return None
     holder, k = next((h, k) for q, h, k, _, _ in paragraphs(tabs) if q is p)
     anchor = p['items'][i][0]
-    del holder[k]
+    last = k + 1 == len(holder) or 'rows' in holder[k + 1]
+    if last and (k == 0 or 'rows' in holder[k - 1]):
+        # Docs needs a line here: it is emptied, and loses its bullet
+        holder[k] = para([], holder[k]['named'])
+    else:
+        del holder[k]
     return 'delete', ['--paragraph', anchor, '--expect', anchor]
 
 
@@ -395,7 +405,7 @@ def edit_apply(rng, word, tabs):
     ops = []
     for p, i in rng.sample(spots, min(len(spots), 4)):
         old, style = p['items'][i]
-        if rng.random() < 0.5:
+        if rng.random() < 0.5 or style.get('bold'):
             new = word()
             p['items'][i] = [new, style]
             ops.append({'op': 'replace', 'find': old, 'with': new})

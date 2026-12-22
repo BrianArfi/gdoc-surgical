@@ -258,14 +258,18 @@ def restore_paragraph(seg, index, keep, lose):
 
 
 def delete_blocks(batch, seg, blocks, a, b):
-    """Delete blocks[a..b] including both."""
+    """Delete blocks[a..b] including both.
+
+    Docs never removes the last newline of a body, header or cell, nor the one
+    before a table. Without an earlier paragraph to join, that line is emptied
+    and stays. The return value says so, or is '' when the lines are gone."""
     first, last = blocks[a], blocks[b]
     for block in blocks[a:b + 1]:
         if not isinstance(block, (Para, Table)):
             raise GdocError('This part holds a %s, which cannot be deleted here. Delete it '
                             'in the browser.' % block.kind, NOT_FOUND)
     start, end = first.start, last.end
-    extra = []
+    extra, note = [], ''
     follows = blocks[b + 1] if b + 1 < len(blocks) else None
     if isinstance(last, Para) and (follows is None or isinstance(follows, Table)):
         end -= 1
@@ -273,7 +277,13 @@ def delete_blocks(batch, seg, blocks, a, b):
         if isinstance(previous, Para) and isinstance(first, Para):
             start -= 1
             extra = restore_paragraph(seg, start, previous, last)
+        else:
+            note = 'an empty line stays, Docs needs one here'
+            if last.bullet is not None:
+                extra = [{'deleteParagraphBullets': {'range': seg.range(start, start + 1)}}]
+                note += ', its bullet is removed'
     if end <= start:
         raise GdocError('Nothing to delete: this is the last empty line.', NOT_FOUND)
     batch.add(seg, start, end,
               [{'deleteContentRange': {'range': seg.range(start, end)}}] + extra)
+    return note
