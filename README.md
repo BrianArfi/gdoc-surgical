@@ -1,205 +1,145 @@
 # gdoc-surgical
 
-**Let your AI update a shared Google Doc without wiping your teammates' edits and comments.**
+**Let your AI change one line of a shared Google Doc without wiping what your teammates wrote.**
 
-For people who let an AI agent, such as Claude Code, keep PRDs, plans and sign-off tables in Google Docs up to date.
+For people who let an AI agent, such as Claude Code or Codex, keep plans, specs and sign-off tables in Google Docs that others edit too.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-green.svg)](CHANGELOG.md)
-[![Made for Claude Code](https://img.shields.io/badge/made%20for-Claude%20Code-orange.svg)](docs/setup.md#use-it-as-an-agent-skill)
+[![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-green.svg)](CHANGELOG.md)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](#60-second-start)
 
-![Animated illustration. Headline: Change one line. Keep everyone's work. You ask your AI to move the launch to Q4. Left panel, AI rewrites the whole doc: a red sweep passes over the launch plan, the whole page fades into a new copy, Dina's risk line is struck out, her comment comes loose and is crossed out, and the AI says Done. Right panel, gdoc-surgical edits only the target: the three Q3 2026 dates flip to Q4 2026 in lime, Dina's line stays, her comment stays pinned, and a terminal chip reads [OK] Replaced 3 occurrence(s).](docs/hero.gif)
-
-<sub>Illustration. The real runs are under [See it run](#see-it-run).</sub>
+![Illustration of one shared document, two panels. Left, before: a colleague is typing a new risk line, and a comment sits on the launch line. Right, after: the agent changed one table cell from Open to Done and one date in a line. The colleague's new line, the comment and the rest of the document are as they were.](docs/hero.gif)
 
 ## The problem
 
-Monday morning, Sam and his AI draft the timeline in the shared launch plan. At 3 pm Dina adds a line to that plan, "Risk: payment partner sign-off may slip two weeks", and leaves a comment on the dates: "Check with finance before we move dates."
+Sam and an AI agent draft a launch plan in the morning. In the afternoon Dina adds a risk line to it and leaves a comment. Later Sam asks the agent to move the date. The agent writes the whole document back from its morning copy and says "Done".
 
-At 4 pm Sam asks the AI, in the same conversation, to move the launch from Q3 to Q4. The AI writes its new version from the copy it worked on this morning and says "Done". Most tools that write to a Google Doc replace the whole document, so this is what happened:
+Dina's line is gone, because it was not in that copy. Her comment lost the text it was pinned to. Nothing warned anyone.
 
-- **Dina's line is gone.** It was added after the AI last read the doc, so it was not in the copy the AI wrote back. Nothing warned anyone.
-- **Her comment came loose** from the text it was pinned to, because that text was replaced.
-- **"Done" was not true.** The AI reported success on a document it never checked again.
-- **Nobody notices until later**, when Dina asks, "Where did my edit go?", and someone has to dig through version history.
-- **The faster AI updates shared docs, the more of other people's work it can remove.**
+**gdoc-surgical never writes a new copy.** It reads the live document and changes only the sentence, cell or row you name.
 
-gdoc-surgical fixes this by never writing a new copy. It sends small, targeted edits through the Google Docs API: this sentence, this table cell, this new row. Everything else in the doc stays as it was.
+## Install
 
-## Who it is for
+<!-- install:start -->
+```
+Claude Code        claude plugin install gdoc-surgical --marketplace BrianArfi/gdoc-surgical
+Codex, Cursor and 40+ agents      npx skills add BrianArfi/gdoc-surgical
+claude.ai          download gdoc-surgical.zip from the latest release and upload it at claude.ai/customize/skills
+```
+<!-- install:end -->
 
-**Good fit if you...**
+The tool calls Google's servers. An agent that runs in a sandbox needs network access to them.
 
-- Let Claude Code or a similar agent update Google Docs that other people also edit: PRDs, launch plans, SOPs, client proposals.
-- Keep a revision table or a sign-off table in a doc, and want the AI to add a row or mark one cell as Approved.
-- Want an AI edit to fail loudly when the doc changed under it, instead of guessing.
-- Script changes to a live doc, and need the same guards without an AI in the loop.
-- Are fine with a one-time setup in a terminal (about 10 minutes for the Google sign-in).
+Then say:
 
-**Not for you if...**
+- "In this doc, change the launch date from 5 March to 9 March." (with the link)
+- "Mark the Payments risk as Done in the risk table."
+- "Add a v1.2 row to the revision history: 16 February, New dates."
 
-- You want AI to create new documents or rewrite a whole document. It only edits documents that already exist, one targeted change at a time.
-- You need Google Sheets, Slides, Word or Notion. It works on Google Docs only.
-- You want the AI's edits to show up as suggestions for someone to accept. Edits are written into the doc directly. Google Docs version history still keeps the earlier text.
-- You need to read, reply to or resolve comments. That is a different API, and this tool does not touch it.
-- You need to bring back an edit that another tool already deleted. It prevents the overwrite, it does not undo one.
-- You want a hosted service with no install. It is one Python file that runs on your computer.
+## 60 second start
 
-## Before / After
+No account and nothing to install besides Python 3.9 or newer. `demo` is a sample document in a built-in simulation of Google Docs, saved on your computer.
 
-| Before: a tool that writes the whole doc | After: gdoc-surgical |
-| :--- | :--- |
-| AI writes a new copy of the whole document | AI changes only the sentence, cell or row you name |
-| A teammate's edit from this afternoon is overwritten | Other people's edits, comments, images and sharing stay as they were |
-| Comments come loose from their text | Comments stay pinned. Only a comment on the exact text you change can come loose |
-| AI says "done" when the text it looked for was not there | Zero matches is a failure: exit code 2, and the AI is told to read again |
-| A row index shifted, so the wrong row gets changed | `--expect` names text that must be in the target. If it is not, nothing changes |
-| A revision table gets v1.2 under v1.3, and nobody notices | Version numbers in a revision table can only go up |
+```bash
+git clone https://github.com/BrianArfi/gdoc-surgical
+cd gdoc-surgical
+python skills/gdoc-surgical/scripts/gdoc.py demo
+python skills/gdoc-surgical/scripts/gdoc.py set-cell demo --table 0 --row Pilot --col Date --with "26 February" --expect "19 February"
+python skills/gdoc-surgical/scripts/gdoc.py undo demo
+```
 
-![Animated illustration of one launch plan with a sliding divider. Without: the doc is a faded new copy, Dina's risk line is struck out with a tag saying Dina's line: gone, her comment is detached and crossed out, and the footer says AI wrote a new copy of the whole doc, then said Done. The divider slides left to reveal With gdoc-surgical: the target date and both table dates read Q4 2026 in lime, Dina's line is tagged kept, her comment is still pinned, and the footer reads [OK] Replaced 3 occurrence(s). Nothing else changed. Then the divider slides back.](docs/before-after.gif)
+For your own documents, sign in once with `gdoc.py auth`. It needs a free Google Cloud OAuth client: [setup guide](skills/gdoc-surgical/references/setup.md). Then check with `gdoc.py doctor DOC`.
 
-<sub>Illustration of the same request, two ways.</sub>
+## What you can do
+
+`gdoc.py` means `python skills/gdoc-surgical/scripts/gdoc.py`. `DOC` is the document link, its id, a short alias, or `demo`.
+
+| You want to | Type |
+| :-- | :-- |
+| See the shape of a long document | `gdoc.py outline DOC` |
+| Find a sentence | `gdoc.py find DOC "5 March"` |
+| Read one section only | `gdoc.py read DOC --section "Risks"` |
+| Fix one line | `gdoc.py replace DOC --find "two week pilot" --with "three week pilot"` |
+| Update one table cell | `gdoc.py set-cell DOC --table 1 --row "Payments" --col "Status" --with "Done"` |
+| Log a new version | `gdoc.py add-row DOC --table 2 --cells "v1.2\|16 February\|New dates"` |
+| Add a bullet to a section | `gdoc.py insert DOC --section "Risks" --md "- A new risk"` |
+| Link a reference | `gdoc.py link DOC --find "refund policy" --url "https://example.com/policy"` |
+| Make several changes at once | `gdoc.py apply DOC ops.json` |
+| Rewrite a lot, in your editor | `gdoc.py pull DOC -o doc.md`, edit, `gdoc.py push doc.md` |
+| Answer a review comment | `gdoc.py comments DOC`, then `gdoc.py comments reply DOC 1 --text "Done" --resolve` |
+| Take back your last write | `gdoc.py undo DOC` |
+
+Add `--dry-run` to any write to see it without sending it. Every command: [commands](skills/gdoc-surgical/references/commands.md). Real jobs: [recipes](skills/gdoc-surgical/references/recipes.md).
+
+![A terminal runs gdoc.py demo on the built-in sample document: it prints the outline, replaces "two week pilot" with "three week pilot", sets one risk cell from Open to Done, and takes that last write back with undo.](docs/demo.gif)
+
+<sub>Real output of `demo`.</sub>
+
+## Measured
+
+<!-- measured: Kubi fills this after the old-against-new test -->
+
+You can count the text an agent handles on the demo document with `python tests/bench_tokens.py`.
 
 ## How it works
 
-1. **Read the live doc.** Not a copy from earlier in the conversation, the one that is there now. `read` prints every paragraph and every table row, and `list-tables` prints each table with its header.
-2. **Locate the exact target.** `replace` changes every occurrence, so it counts them first: `Found 'Q3 2026' 3 time(s): 1 in paragraphs, 2 in table cells.` Too many? Use longer text, or point at one cell with `set-cell`.
-3. **Make the guarded edit.** One small request to the Docs API, never a new copy of the doc. `set-cell` and `delete-row` check `--expect` text first, and a revision table refuses a version that goes backwards. When a guard fails, nothing is written.
-4. **Verify the answer.** Success is reported only when the API response carries a document id, and the `[OK]` line ends with the doc link. A `replace` or `linkify` that matched nothing exits 2.
+1. **Read the live document.** `outline`, `find` and `read` show only the part that is needed.
+2. **Aim.** Several matches are listed and nothing is written. `--expect` names text that must be in the target, so a moved row fails instead of changing someone else's.
+3. **Send a small edit.** Only the named parts go to the Google Docs API, tied to the revision that was read. If the document changed meanwhile, the edit is planned again on the new text.
+4. **Check.** The result is read back. A write ends with an `OK` line and the document link, or an error that says what to type next.
 
-![Animated illustration of the flow. Four cards draw in one by one, joined by arrows: 1 Read the live doc, read --id DOC_ID. 2 Find the exact target, Found 'Q3 2026' 3 time(s). 3 Change only that part, --expect "Q3 2026". 4 Check the answer, [OK] Replaced 3 occurrence(s). A Q3 2026 chip travels under the cards and turns into a lime Q4 2026 chip at step 3. Then a red arrow loops from step 3 back to step 1, labelled Guard fails? Nothing changed. Read the doc again.](docs/how-it-works.gif)
+`push` compares three versions: the one you pulled, your file and the live one. It sends only your changes. A passage changed on both sides is not written, and you see both versions.
 
-<sub>Illustration. The flow, the guards and the exit codes in detail: [docs/how-it-works.md](docs/how-it-works.md).</sub>
+## What it runs, sends and keeps
 
-## See it run
+- **Runs:** Python scripts on your computer, standard library only. `gcloud` only if you pass `--auth gcloud`.
+- **Sends:** your requests to Google only (Docs, Drive for comments, sign-in). No other server, no telemetry.
+- **Asks for:** permission to read and edit your Google Docs. `auth --with-comments` also asks for full Drive access, because Google's comments API is part of Drive.
+- **Keeps:** tokens in `.config/gdoc-surgical` and undo history, snapshots and backups (they hold document text) in `.cache/gdoc-surgical`, both in your home folder.
 
-The tool's real commands against an offline sample doc. [docs/src/offline_demo.py](docs/src/offline_demo.py) runs the same commands with no Google account, so you can repeat this yourself.
+Details: [SECURITY.md](SECURITY.md).
 
-**One replace, three targets, Dina's line untouched:**
+## Limits
 
-![A terminal runs three real gdoc-surgical commands against an offline sample doc. read lists every paragraph and the timeline table rows, with Q3 2026 outlined three times. replace reports 1 match in paragraphs and 2 in table cells, then "OK, Replaced 3 occurrence(s)". A second read shows Q4 2026 on the target line and in both table rows, tagged changed, and the risk line added by Dina, tagged kept](docs/demo.gif)
-
-**The guards refusing to guess:**
-
-![A terminal runs real gdoc-surgical commands against the offline sample doc. set-cell on table 0, row 1 with --expect "Q2 2026" prints ERROR: the cell does not contain the --expect text, expected Q2 2026, cell is Q3 2026, Nothing changed, and echo $? prints 2. A replace for the typo "Q3 2025" finds 0 matches, prints WARN Nothing replaced, and echo $? prints 2. A final read shows the doc unchanged: Q3 2026 is still on the target line and in both table rows, and Dina's risk line is kept.](docs/guards.gif)
-
-<sub>Real output, recorded offline. Sources: [docs/src/render_demo.py](docs/src/render_demo.py) and the captured sessions next to it.</sub>
-
-### On a real Google Doc
-
-Three commands against a [live demo Doc](https://docs.google.com/document/d/1rPF-CNo-Qw7LVqTtNko7bOAbc3-yG3s7F2eLdFl8riw/edit) (anyone with the link can view it):
-
-```text
-$ python3 gdoc_surgical.py replace --id DOC_ID --find "beta" --with "closed beta"
-[OK] Replaced 7 occurrence(s).
-$ python3 gdoc_surgical.py set-cell --id DOC_ID --table 0 --row 1 --col 2 --with "Done" --expect "In progress"
-[OK] Table #0 cell (1,2): 'In progress' -> 'Done'.
-$ python3 gdoc_surgical.py insert-row --id DOC_ID --table 1 --cells "v1.2|2026-10-01|Status update via gdoc-surgical"
-[OK] Row inserted into table #1 at row 3 with 3 cell(s).
-```
-
-![The live demo Doc before and after. Before: the plan says beta, Dina's onboarding row is In progress, and the revision table ends at v1.1. After: beta reads closed beta everywhere, Dina's row says Done, a v1.2 row is added, and nothing else in the Doc moved](docs/real-doc-before-after.png)
-
-The comment pinned to the first paragraph is still there after all three edits. A whole-doc rewrite would have detached it.
-
-## Quick start
-
-Sign in to Google once with `client_secret.json` (needs a free Google Cloud OAuth client, about 10 minutes: [setup guide](docs/setup.md)).
-
-```bash
-# 1. Install
-git clone https://github.com/BrianArfi/gdoc-surgical
-cd gdoc-surgical
-pip install -r requirements.txt
-
-# 2. Sign in to Google once
-python3 gdoc_surgical.py auth --credentials client_secret.json
-
-# 3. Read the doc, then make one edit
-python3 gdoc_surgical.py read --id DOC_ID
-python3 gdoc_surgical.py replace --id DOC_ID --find "Q3 2026" --with "Q4 2026"
-```
-
-The doc id is the long string in the doc URL, between `/d/` and `/edit`. To let Claude Code run the commands for you, copy the folder into your skills folder: `cp -r gdoc-surgical ~/.claude/skills/` ([details](docs/setup.md#use-it-as-an-agent-skill)).
-
-No Google account yet? Try it offline first:
-
-```bash
-python3 docs/src/offline_demo.py read --id DEMO_DOC
-python3 docs/src/offline_demo.py replace --id DEMO_DOC --find "Q3 2026" --with "Q4 2026"
-python3 docs/src/offline_demo.py reset                # put the sample doc back
-python3 tests/test_gdoc_surgical.py                   # every guard, against a fake document
-```
-
-## Example
-
-Move a launch from Q3 to Q4 in a shared launch plan, mark Dina's sign-off, and log the change, without touching the line she just added:
-
-```text
-$ python3 gdoc_surgical.py replace --id DOC_ID --find "Q3 2026" --with "Q4 2026"
-[INFO] Found 'Q3 2026' 3 time(s): 1 in paragraphs, 2 in table cells.
-[OK] Replaced 3 occurrence(s). Doc: https://docs.google.com/document/d/DOC_ID/edit
-```
-
-![A sample launch plan after the replace: the two Q3 2026 targets in the timeline table and the one in the paragraph now read Q4 2026, while a teammate's risk line and the comment pinned to it are unchanged](docs/gdoc-doc-after.png)
-
-<sub>Illustration with a sample document; the output lines are the tool's real format.</sub>
-
-More of what you can ask, and the command your AI runs for it:
-
-| You say | The command |
-| :--- | :--- |
-| "Mark the design review as Approved" | `set-cell --table 0 --row 2 --col 1 --with "Approved" --expect "Pending"` |
-| "Add a v1.3 row to the revision table" | `insert-row --table 0 --cells "v1.3\|2026-09-22\|Sam\|Added the refund rule"` |
-| "Link every mention of the Q3 Roadmap" | `linkify --find "Q3 Roadmap" --url "https://..."` |
-| "Add today's decision at the end" | `append --text '## Decision log\n- Launch moves to Q4'` |
-| "Remove the old draft row" | `delete-row --table 0 --row 3 --expect "draft"` |
-
-Every command and flag: [docs/commands.md](docs/commands.md).
-
----
-
-## Documentation
-
-- [Why gdoc-surgical](docs/why.md): the problem, the fix, and who it is for
-- [How it works](docs/how-it-works.md): the read, check, edit flow, the guards, and what it does not do
-- [Commands, flags and exit codes](docs/commands.md): all nine editing commands
-- [Setup, auth and requirements](docs/setup.md): Google sign-in, several accounts, agent skill install, tests
-- [SKILL.md](SKILL.md): the rules an AI agent follows when it uses this tool
-- [Skill page with examples](https://brianarfi.com/skills/gdoc-surgical?utm_source=github&utm_medium=readme&utm_campaign=ai-skills)
+- **The test suite runs against a simulated Google Docs server. A live run on a real document is still open.**
+- It edits existing Google Docs only. It does not make documents, and does not work on Sheets or Slides.
+- Edits are written directly, not as suggestions.
+- A comment pinned to the exact words you replace can come loose.
+- `undo` covers the last 10 writes per document from this computer, and refuses when that place was edited since. A restored table row or column loses its cell colours and widths.
+- `push` cannot add or remove table columns. Use `add-col` and `delete-col`.
 
 ## FAQ
 
 **Do I need to code?**
-A little, once. The setup is a few terminal commands. After that you can ask your AI, for example Claude Code, in plain words, and it runs the commands.
+No, but the first sign-in takes a few steps in Google Cloud Console and a terminal. After that you ask your agent in plain words.
 
-**Where does my document go?**
-Nowhere new. The tool runs on your computer and talks directly to Google with your own account. It has no server of its own. Your token stays in a local file under `~/.config/gdoc-surgical/`.
+**What if someone types while the agent works?**
+The write is tied to the revision that was read. On a change, the edit is planned again. If the target is gone, nothing is written.
 
-**What access does it ask for?**
-The Google Drive scope, so it can edit any document your account can edit. It only changes the documents and the parts you name in a command.
+**Can it bring back text another tool deleted?**
+No. Use **File, Version history** in Google Docs.
 
-**What if someone edits while the AI is working?**
-Positions in the document can shift. That is why `delete-row` must name text that is in the row, and `set-cell` can do the same. If the text is not there, nothing changes and the command exits 2. Read the document again and retry.
-
-**Will comments survive?**
-Yes, except a comment pinned to the exact text you replace: when that text changes, the comment can come loose. Everything else in the doc, including other comments, suggestions, images and sharing, stays as it was.
-
-**Can it create a document, rewrite one, or handle comments?**
-No. It only edits documents that already exist, one targeted change at a time. It does not create documents, rewrite a whole document, or read or resolve comments.
-
-**Can it bring back an edit that another tool already deleted?**
-No. It prevents the overwrite, it does not undo one. Google Docs keeps its own version history under **File, Version history**, and that is where to look.
+**Can I use two Google accounts?**
+Yes. Add `--account work` to `auth` and to later commands.
 
 **Is it free?**
-Yes. It is open source under Apache-2.0, and the Google Cloud OAuth client it needs is free to create.
+Yes, Apache-2.0. The Google Cloud client it needs is free to create.
 
-## Changelog
+## Coming from 1.0
 
-The full history is in [CHANGELOG.md](CHANGELOG.md), newest first. Latest release: 1.0.0 (2026-09-22). `python3 gdoc_surgical.py --changelog` prints the same list.
+`gdoc_surgical.py` and the old command names still work. One change to know: `replace` with several matches now needs `--all`. See the [CHANGELOG](CHANGELOG.md).
 
-## License
+## Related skills
+
+- `deck-visuals`: write about 100 short lines, get a slide deck that shows ideas as pictures
+- `ai-prototype-kit`: describe screens in plain text, get a clickable prototype or a page to share
+- `artifact-comments`: pin comments to the exact spot on any HTML page
+- `animated-readme`: a README people get in ten seconds, with GIFs rendered from HTML
+- `voiceprint`: measure how you really write, hold every AI draft to it
+- `id-voice-gate`: catch AI Indonesian that reads like a translation
+
+All seven: https://github.com/BrianArfi/skills
+
+## Licence
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
-More AI skills: [BrianArfi.com/skills](https://BrianArfi.com/skills)
