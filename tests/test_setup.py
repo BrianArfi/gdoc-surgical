@@ -31,6 +31,7 @@ class Google(object):
                         'view': (200, {'title': 'Read only'})}
         self.default = (404, 'Requested entity was not found.')
         self.token_status = 200
+        self.token_error = {'error': 'invalid_grant'}
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -45,7 +46,7 @@ class Google(object):
                 raw = self.rfile.read(int(self.headers['Content-Length'])).decode('ascii')
                 outer.forms.append(dict(urllib.parse.parse_qsl(raw)))
                 if outer.token_status != 200:
-                    self.reply(outer.token_status, {'error': 'invalid_grant'})
+                    self.reply(outer.token_status, outer.token_error)
                     return
                 self.reply(200, {'access_token': TOKEN, 'refresh_token': 'made-up-refresh',
                                  'expires_in': 3600})
@@ -270,6 +271,25 @@ def test_doctor_a_dead_refresh_token(home, google):
     google.token_status = 400
     code, out = call('doctor')
     assert code == ERROR and 'FAIL token' in out and 'gdoc.py auth' in out
+
+
+@pytest.mark.parametrize('error,words', [
+    ('invalid_client', 'The provided client secret is invalid.'),
+    ('deleted_client', 'The OAuth client was deleted.'),
+])
+def test_a_dead_client_asks_for_a_new_file(home, google, monkeypatch, error, words):
+    """`gdoc.py auth` alone would take the dead client from the token file again."""
+    token_file(home, google, expiry='2000-01-01T00:00:00Z')
+    google.token_status, google.token_error = 401, {'error': error, 'error_description': words}
+    code, out = call('doctor')
+    last = out.strip().splitlines()[-1]
+    assert code == ERROR and words in last and '..' not in last and auth.CLIENTS_PAGE in last
+    assert last.endswith('gdoc.py auth --client FILE')
+    typed = io.StringIO()
+    paste(monkeypatch, typed)
+    with pytest.raises(GdocError) as caught:
+        commands.run('auth', ['--no-browser'], out=typed)
+    assert caught.value.message.endswith('gdoc.py auth --client FILE')
 
 
 def test_doctor_wrong_permission_and_json(home, google):

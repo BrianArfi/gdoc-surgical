@@ -15,6 +15,9 @@ DOCS_SCOPE = 'https://www.googleapis.com/auth/documents'
 DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
 AUTH_URI = 'https://accounts.google.com/o/oauth2/v2/auth'
 TOKEN_URI = 'https://oauth2.googleapis.com/token'
+CLIENTS_PAGE = 'https://console.cloud.google.com/auth/clients'
+# The client file itself is dead: signing in again with the saved one can only fail again.
+DEAD_CLIENT = ('invalid_client', 'deleted_client')
 
 
 def config_dir():
@@ -57,8 +60,12 @@ def post_form(url, fields, timeout=30):
             detail = json.loads(exc.read().decode('utf-8'))
         except ValueError:
             detail = {}
-        raise GdocError('Google refused the sign-in: %s. Run: gdoc.py auth' % (
-            detail.get('error_description') or detail.get('error') or exc.code))
+        why = str(detail.get('error_description') or detail.get('error') or exc.code).rstrip('.')
+        if detail.get('error') in DEAD_CLIENT:
+            raise GdocError('Google no longer accepts this OAuth client: %s. Download the JSON of a '
+                            'new "Desktop app" client from %s, then run: gdoc.py auth --client FILE'
+                            % (why, CLIENTS_PAGE))
+        raise GdocError('Google refused the sign-in: %s. Run: gdoc.py auth' % why)
     except (urllib.error.URLError, OSError) as exc:
         raise GdocError('Cannot reach Google to sign in: %s' % getattr(exc, 'reason', exc))
 
@@ -178,8 +185,8 @@ SETUP_STEPS = """You need a Google OAuth client file once. Five steps:
  1. Create a project:      https://console.cloud.google.com/projectcreate
  2. Enable the Docs API:   https://console.cloud.google.com/flows/enableapi?apiid=docs.googleapis.com
  3. Set up consent screen: https://console.cloud.google.com/auth/branding
- 4. Create a client, type "Desktop app": https://console.cloud.google.com/auth/clients
- 5. Download its JSON file."""
+ 4. Create a client, type "Desktop app": %s
+ 5. Download its JSON file.""" % CLIENTS_PAGE
 
 
 def downloads_dir():

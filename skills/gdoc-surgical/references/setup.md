@@ -92,4 +92,5 @@ To forget just one account, delete its token file.
 | The API is not enabled | Open the link in the message, press Enable |
 | No access to this document | Ask the owner for edit rights, or use the right `--account` |
 | Google rejected the sign-in | `gdoc.py auth` again |
+| Google no longer accepts this OAuth client | Its secret was replaced or Google deleted it. Repeat step 4 and 5, then `gdoc.py auth --client FILE` |
 | Comments need one more permission | `gdoc.py auth --with-comments` |
