@@ -46,7 +46,7 @@ def post_form(url, fields, timeout=30):
     import urllib.error
     import urllib.parse
     import urllib.request
-    if not url.startswith('https://'):
+    if not url.startswith(('https://', 'http://127.0.0.1:')):
         raise GdocError('The token_uri must start with https://')
     request = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode('ascii'))
     try:
@@ -221,6 +221,19 @@ def read_client(path):
     return client
 
 
+def saved_client(path):
+    """The client of an earlier sign-in, so signing in again needs no file."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        if data.get('client_id') and data.get('client_secret'):
+            return dict((k, data[k]) for k in ('client_id', 'client_secret', 'token_uri')
+                        if data.get(k))
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
 def pkce():
     import base64
     import hashlib
@@ -254,7 +267,8 @@ def sign_in(args, out=sys.stdout):
     if path and not os.path.exists(path):
         raise GdocError('No OAuth client file at %s. Run gdoc.py auth with no --client to '
                         'see the setup steps.' % path, ERROR)
-    if not path:
+    client = None if path else saved_client(token_path(args))
+    if not path and not client:
         out.write(SETUP_STEPS + '\nWaiting up to %d minutes for client_secret*.json in %s ...\n'
                   % (args.wait // 60, downloads_dir()))
         out.flush()
@@ -262,7 +276,7 @@ def sign_in(args, out=sys.stdout):
         if not path:
             raise GdocError('No client file arrived. Run: gdoc.py auth --client FILE')
         out.write('Found %s\n' % path)
-    client = read_client(path)
+    client = client or read_client(path)
     scopes = [DOCS_SCOPE] + ([DRIVE_SCOPE] if args.with_comments else [])
     if args.with_comments:
         out.write('--with-comments also asks for full Drive access, because the comments API '
@@ -322,4 +336,4 @@ def sign_in(args, out=sys.stdout):
         'client_secret': client['client_secret'],
         'scopes': reply.get('scope', ' '.join(scopes)).split(),
         'expiry': _stamp(int(reply.get('expires_in', 3600)))})
-    out.write('OK token saved to %s\n' % target)
+    out.write('OK token saved to %s\nCheck it: gdoc.py doctor DOC\n' % target)

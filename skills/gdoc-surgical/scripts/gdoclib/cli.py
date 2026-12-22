@@ -12,7 +12,10 @@ CAP = 20
 
 
 def parse_doc(ref):
-    """(doc id, tab id or None) from an id, a URL or `demo`."""
+    """(doc id, tab id or None) from an id, a URL, an alias or `demo`."""
+    if '/' not in ref and ref != 'demo':
+        from . import tools
+        ref = tools.aliases().get(ref, ref)
     m = re.search(r'/document/(?:u/\d+/)?d/([\w-]+)', ref)
     if not m:
         return ref, None
@@ -188,8 +191,8 @@ def main(argv=None):
     if argv[:1] == ['--version']:
         print('gdoc-surgical ' + __version__)
         return OK
-    from . import commands
-    names = COMMANDS + commands.NAMES
+    from . import commands, tools
+    names = COMMANDS + commands.NAMES + tools.NAMES
     if argv[:1] in (['-h'], ['--help']):
         print('Usage: gdoc.py COMMAND DOC (DOC = id, URL or demo)\nCommands: %s\n'
               'gdoc.py COMMAND --help lists its flags.' % ', '.join(names))
@@ -201,6 +204,8 @@ def main(argv=None):
     try:
         if argv[0] in commands.NAMES:
             return commands.run(argv[0], argv[1:])
+        if argv[0] in tools.NAMES:
+            return tools.run(argv[0], argv[1:])
         return run(argv[0], argv[1:])
     except GdocError as exc:
         print('ERROR %s' % exc.message, file=sys.stderr)
