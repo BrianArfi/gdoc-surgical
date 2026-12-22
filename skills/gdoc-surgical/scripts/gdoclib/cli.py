@@ -191,8 +191,8 @@ def main(argv=None):
     if argv[:1] == ['--version']:
         print('gdoc-surgical ' + __version__)
         return OK
-    from . import commands, sync, tools
-    names = COMMANDS + commands.NAMES + sync.NAMES + tools.NAMES
+    from . import comments, commands, sync, tools
+    names = COMMANDS + commands.NAMES + sync.NAMES + comments.NAMES + tools.NAMES
     if argv[:1] in (['-h'], ['--help']):
         print('Usage: gdoc.py COMMAND DOC (DOC = id, URL or demo)\nCommands: %s\n'
               'gdoc.py COMMAND --help lists its flags.' % ', '.join(names))
@@ -206,6 +206,8 @@ def main(argv=None):
             return commands.run(argv[0], argv[1:])
         if argv[0] in sync.NAMES:
             return sync.run(argv[0], argv[1:])
+        if argv[0] in comments.NAMES:
+            return comments.run(argv[0], argv[1:])
         if argv[0] in tools.NAMES:
             return tools.run(argv[0], argv[1:])
         return run(argv[0], argv[1:])

@@ -132,8 +132,8 @@ class HttpApi(object):
     def comments(self, doc_id):
         out, page = [], None
         while True:
-            params = {'pageSize': 100, 'fields':
-                      'nextPageToken,comments(id,content,quotedFileContent,author/displayName,'
+            params = {'pageSize': 100, 'includeDeleted': 'true', 'fields':
+                      'nextPageToken,comments(id,createdTime,content,quotedFileContent,author/displayName,'
                       'resolved,deleted,replies(id,content,author/displayName,action,deleted))'}
             if page:
                 params['pageToken'] = page
@@ -144,7 +144,7 @@ class HttpApi(object):
                 return out
 
     def reply(self, doc_id, comment_id, text, resolve):
-        payload = {'content': text}
+        payload = {'content': text} if text else {}
         if resolve:
             payload['action'] = 'resolve'
         return self.request('POST', '%s/%s/comments/%s/replies' % (DRIVE, doc_id, comment_id),
