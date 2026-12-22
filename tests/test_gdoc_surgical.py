@@ -11,6 +11,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'fixtures'))  # frozen 1.0.0
 import gdoc_surgical_v1 as gs  # noqa: E402
+gs.CHANGELOG_PATH = os.path.join(HERE, '..', 'CHANGELOG.md')
 
 FAILURES = []
 
