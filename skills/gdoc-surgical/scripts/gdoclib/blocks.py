@@ -274,7 +274,9 @@ def delete_blocks(batch, seg, blocks, a, b):
     if isinstance(last, Para) and (follows is None or isinstance(follows, Table)):
         end -= 1
         previous = blocks[a - 1] if a else None
-        if isinstance(previous, Para) and isinstance(first, Para):
+        if isinstance(previous, Para):
+            # a table goes together with the newline before it, so no empty
+            # line is left where the table and its following line were
             start -= 1
             extra = restore_paragraph(seg, start, previous, last)
         else:

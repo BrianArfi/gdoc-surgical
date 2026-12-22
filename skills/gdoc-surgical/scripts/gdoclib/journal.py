@@ -265,12 +265,13 @@ class Rewind(object):
         for n in range(suf):
             self._restore(key, k2 - 1 - n, want[len(want) - 1 - n])
         a, b = k1 + pre, k2 - suf
+        middle = want[pre:len(want) - suf]
+        # before any delete, so what cannot be recreated is refused by name
+        specs = [_spec(r) for r in middle]
         if b > a:
             self.step(lambda batch: delete_blocks(batch, self.seg(key),
                                                   self.seg(key).blocks, a, b - 1))
-        middle = want[pre:len(want) - suf]
         if middle:
-            specs = [_spec(r) for r in middle]
             self.step(lambda batch: insert_blocks(batch, self.seg(key),
                                                   self.seg(key).blocks, a, specs))
         for n in range(pre):
