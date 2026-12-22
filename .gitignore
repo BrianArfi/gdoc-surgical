@@ -6,3 +6,8 @@ token*.json
 __pycache__/
 *.pyc
 .DS_Store
+
+# render leftovers of the README pictures
+docs/src/.readme-cache*
+docs/src/readme-sheet.png
+docs/src/readme-snippets.md

@@ -8,7 +8,7 @@ For people who let an AI agent, such as Claude Code or Codex, keep plans, specs 
 [![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-green.svg)](CHANGELOG.md)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](#60-second-start)
 
-![Illustration of one shared document, two panels. Left, before: a colleague is typing a new risk line, and a comment sits on the launch line. Right, after: the agent changed one table cell from Open to Done and one date in a line. The colleague's new line, the comment and the rest of the document are as they were.](docs/hero.gif)
+![Illustration of one shared document, two panels. Left, before: a colleague is typing a new risk line, and a comment sits on the budget line. Right, after: the agent changed one table cell from Open to Done and the launch date from 5 March to 9 March. The colleague's new line, the comment and the rest of the document are as they were.](docs/hero.gif)
 
 ## The problem
 

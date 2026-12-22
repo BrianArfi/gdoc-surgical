@@ -105,3 +105,28 @@ def test_eight_evals():
     with open(os.path.join(ROOT, 'evals', 'evals.json'), encoding='utf-8') as f:
         data = json.load(f)
     assert data['skill_name'] == 'gdoc-surgical' and len(data['evals']) == 8
+
+
+def test_install_block_is_marked():
+    text = read(ROOT, 'README.md')
+    block = text.split('<!-- install:start -->')[1].split('<!-- install:end -->')[0]
+    for line in ('claude plugin install gdoc-surgical', 'npx skills add BrianArfi/gdoc-surgical',
+                 'gdoc-surgical.zip'):
+        assert line in block
+
+
+def test_links_and_pictures_in_the_docs_exist():
+    pages = [n for n in files() if n.endswith('.md') and (n == 'README.md' or n.startswith('docs/'))
+             and os.path.basename(n) != 'readme-snippets.md']
+    for name in pages:
+        for link in re.findall(r'\]\(([^)\s]+)\)', read(ROOT, name)):
+            path = link.split('#')[0]
+            if path and '://' not in path:
+                assert os.path.exists(os.path.join(ROOT, os.path.dirname(name), path)), (name, link)
+
+
+def test_help_works_from_another_folder(tmp_path):
+    entry = os.path.join(SKILL, 'scripts', 'gdoc.py')
+    done = subprocess.run([sys.executable, entry, '--help'], cwd=str(tmp_path),
+                          capture_output=True, encoding='utf-8', timeout=30)
+    assert done.returncode == 0 and 'Usage' in done.stdout, done.stderr

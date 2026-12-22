@@ -1,0 +1,166 @@
+{
+ "scenes": [
+  {
+   "name": "hero",
+   "html": "hero.html",
+   "w": 1600,
+   "h": 860,
+   "seconds": 9,
+   "gif": "../hero.gif",
+   "alt": "Illustration of one shared document, two panels. Left, before: a colleague is typing a new risk line, and a comment sits on the budget line. Right, after: the agent changed one table cell from Open to Done and the launch date from 5 March to 9 March. The colleague's new line, the comment and the rest of the document are as they were."
+  },
+  {
+   "name": "demo",
+   "template": "terminal",
+   "gif": "../demo.gif",
+   "alt": "A terminal runs gdoc.py demo on the built-in sample document: it prints the outline, replaces \"two week pilot\" with \"three week pilot\", sets one risk cell from Open to Done, and takes that last write back with undo.",
+   "data": {
+    "title": "Real output of the built-in demo",
+    "app": "terminal",
+    "lines": [
+     {
+      "cmd": "python gdoc.py demo"
+     },
+     {
+      "out": "A sample document in the built-in emulator. No Google account, nothing sent."
+     },
+     {
+      "out": ""
+     },
+     {
+      "out": "$ gdoc.py outline demo"
+     },
+     {
+      "out": "\"PRD: Refunds (demo)\" rev cf48, 166 words"
+     },
+     {
+      "out": "Tab \"Spec\" (t.0)"
+     },
+     {
+      "out": "  # Refunds for Lumen Shop (0w)"
+     },
+     {
+      "out": "    # Summary (24w)"
+     },
+     {
+      "out": "    # Timeline (13w)"
+     },
+     {
+      "out": "    table 0: 4x3 [Milestone | Date | Owner]"
+     },
+     {
+      "out": "      ## Scope (10w)"
+     },
+     {
+      "out": "      ## Flow (12w)"
+     },
+     {
+      "out": "    # Risks (0w)"
+     },
+     {
+      "out": "    table 1: 4x3 [Risk | Owner | Status]"
+     },
+     {
+      "out": "    # Revision history (0w)"
+     },
+     {
+      "out": "    table 2: 3x3 [Version | Date | Change]"
+     },
+     {
+      "out": "  also: 1 image(s), footer, footnote, header"
+     },
+     {
+      "out": "Tab \"Rollout\" (t.rollout)"
+     },
+     {
+      "out": "    # Rollout plan (13w)"
+     },
+     {
+      "out": "      ## Support (12w)"
+     },
+     {
+      "out": "  Tab \"Notes\" (t.notes)"
+     },
+     {
+      "out": "    # Open questions (11w)"
+     },
+     {
+      "out": ""
+     },
+     {
+      "out": "$ gdoc.py replace demo --find \"two week pilot\" --with \"three week pilot\""
+     },
+     {
+      "out": "OK 1 edit in \"PRD: Refunds (demo)\" (verified, rev 8003)"
+     },
+     {
+      "out": "  Spec / Timeline: \"two week pilot\" -> \"three week pilot\""
+     },
+     {
+      "out": "demo document (local emulator)"
+     },
+     {
+      "pause": 0.8
+     },
+     {
+      "out": ""
+     },
+     {
+      "out": "$ gdoc.py set-cell demo --table 1 --row Payments --col Status --expect Open --with Done"
+     },
+     {
+      "out": "OK 1 edit in \"PRD: Refunds (demo)\" (verified, rev 8793)"
+     },
+     {
+      "out": "  Spec / Risks / table 1 / row 1 \"Payments\" / Status: \"Open\" -> \"Done\""
+     },
+     {
+      "out": "demo document (local emulator)"
+     },
+     {
+      "pause": 0.8
+     },
+     {
+      "out": ""
+     },
+     {
+      "out": "$ gdoc.py undo demo"
+     },
+     {
+      "out": "OK 1 edit in \"PRD: Refunds (demo)\" (verified, rev 5ecd)"
+     },
+     {
+      "out": "  undo: Spec / Risks / table 1 / row 1 \"Payments\" / Status: \"Open\" -> \"Done\""
+     },
+     {
+      "out": "demo document (local emulator)"
+     },
+     {
+      "pause": 0.8
+     },
+     {
+      "out": ""
+     },
+     {
+      "out": "Your turn: gdoc.py find demo \"5 March\"   gdoc.py read demo --section Risks"
+     },
+     {
+      "out": "Your own document: gdoc.py doctor"
+     }
+    ]
+   }
+  },
+  {
+   "name": "social",
+   "template": "social",
+   "still": "../social.png",
+   "alt": "gdoc-surgical: change one line of a shared Google Doc, keep what your teammates wrote.",
+   "data": {
+    "title": "gdoc-surgical",
+    "line": "Let your AI change one line of a shared Google Doc. Keep what your teammates wrote.",
+    "repo": "github.com/BrianArfi/gdoc-surgical",
+    "prompt": "Mark Payments as Done in the launch plan."
+   }
+  }
+ ]
+}

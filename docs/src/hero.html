@@ -2,153 +2,70 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>gdoc-surgical hero</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<title>Hero: one shared document, before and after</title>
 <style>
-  /* Shared visual system for Brian's repos:
-     paper #F1F3EE, field #0D453E, ink #072B27, signal #C8F751 */
-  :root {
-    --paper: #F1F3EE; --field: #0D453E; --ink: #072B27; --signal: #C8F751;
-    --line: #D5DBD3; --muted: #6B7B76; --red: #C2412D; --redbg: #FBE9E5;
-    --head: 'Archivo', 'Segoe UI', system-ui, sans-serif;
-    --body: 'Inter', 'Segoe UI', system-ui, sans-serif;
-    --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
-  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1600px; height: 800px; }
-  body { background: var(--paper); color: var(--ink); font-family: var(--body);
-         padding: 66px 64px 52px; overflow: hidden; position: relative; }
-
-  .top { display: flex; align-items: flex-end; justify-content: space-between; }
-  .brand { font-family: var(--mono); font-weight: 700; font-size: 22px; color: var(--field);
-           display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-  .brand i { width: 14px; height: 14px; background: var(--signal); border: 3px solid var(--ink);
-             border-radius: 3px; display: inline-block; }
-  h1 { font-family: var(--head); font-weight: 900; font-size: 70px; line-height: 0.98;
-       letter-spacing: -2px; color: var(--ink); }
-  h1 mark { background: var(--signal); color: var(--ink); padding: 0 12px; border-radius: 6px; }
-
-  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 34px; }
-  .panel { position: relative; }
-  .label { font-family: var(--head); font-weight: 800; font-size: 28px; margin-bottom: 14px;
-           display: flex; align-items: center; gap: 12px; }
-  .label .dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-                font-size: 20px; font-weight: 900; color: #fff; }
-  .bad .label { color: var(--red); }
-  .bad .dot { background: var(--red); }
-  .good .label { color: var(--field); }
-  .good .dot { background: var(--field); color: var(--signal); }
-
-  .page { background: #fff; border: 3px solid var(--ink); border-radius: 14px; height: 372px;
-          display: flex; overflow: hidden; box-shadow: 8px 8px 0 var(--ink); }
-  .bad .page { border-color: var(--ink); }
-  .doc { flex: 1; padding: 26px 30px; position: relative; }
-  .bar { display: flex; gap: 8px; margin-bottom: 20px; align-items: center; }
-  .bar .ic { width: 22px; height: 28px; background: #4A7DE0; border-radius: 3px; }
-  .bar .t { font-family: var(--body); font-weight: 600; font-size: 17px; color: var(--ink); }
-  .bar .tag { margin-left: auto; font-family: var(--mono); font-size: 13px; font-weight: 700;
-              padding: 4px 10px; border-radius: 6px; }
-  .bad .bar .tag { background: var(--redbg); color: var(--red); }
-  .good .bar .tag { background: var(--signal); color: var(--ink); }
-  .h { font-family: var(--head); font-weight: 800; font-size: 26px; margin-bottom: 12px; }
-  .p { font-size: 17px; line-height: 1.5; margin-bottom: 8px; color: #23332F; position: relative; }
-  .hl { background: var(--signal); padding: 1px 6px; border-radius: 4px; font-weight: 600;
-        outline: 2px solid var(--ink); }
-  .risk { background: #FFF6CC; padding: 2px 4px; border-radius: 3px; }
-  .rewritten .p, .rewritten .h, .rewritten table { opacity: 0.3; filter: blur(0.7px); }
-  .rewritten .gone { opacity: 1; filter: none; color: var(--red); text-decoration: line-through;
-                     text-decoration-thickness: 3px; }
-  table { border-collapse: collapse; margin-top: 12px; width: 92%; font-size: 15px; }
-  td { border: 1.5px solid var(--line); padding: 6px 10px; }
-  tr:first-child td { font-weight: 600; background: #F6F8F5; }
-
-  .side { width: 210px; border-left: 2px solid var(--line); background: #FAFBF9; padding: 76px 14px 14px; }
-  .bubble { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 12px;
-            position: relative; }
-  .bubble .who { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
-  .bubble .av { width: 26px; height: 26px; border-radius: 50%; background: #E7C86B; color: var(--ink);
-                display: grid; place-items: center; font-size: 13px; font-weight: 700; }
-  .bubble .msg { font-size: 14px; line-height: 1.4; color: #23332F; }
-  .bubble .pin { position: absolute; left: -16px; top: 26px; width: 14px; height: 2px; background: var(--ink); }
-  .good .bubble { box-shadow: 0 0 0 4px var(--signal); }
-  .bad .bubble { opacity: 0.45; border-style: dashed; }
-  .strike { position: absolute; left: 6px; right: 6px; top: 50%; height: 5px; background: var(--red);
-            transform: rotate(-12deg); border-radius: 3px; }
-  .stamp { margin-top: 14px; font-family: var(--mono); font-size: 13px; font-weight: 700; line-height: 1.4; }
-  .bad .stamp { color: var(--red); }
-  .good .stamp { color: var(--field); }
-
-  .term { position: absolute; right: 30px; bottom: -22px; background: var(--ink); color: #DDE7E2;
-          font-family: var(--mono); font-size: 15px; padding: 12px 16px; border-radius: 10px;
-          box-shadow: 6px 6px 0 var(--signal); }
-  .term b { color: var(--signal); }
+  html, body { width: 1600px; height: 860px; overflow: hidden; }
+  body { background: #F1F3EE; color: #072B27; font-family: "Inter", "Segoe UI", sans-serif; position: relative; }
+  h2 { position: absolute; top: 34px; font: 800 36px "Archivo", Arial, sans-serif; }
+  .doc { position: absolute; top: 100px; width: 740px; height: 600px; background: #fff; border: 3px solid #072B27;
+         border-radius: 16px; box-shadow: 8px 8px 0 #0D453E; padding: 34px 36px; font-size: 32px; }
+  h3 { font: 800 36px "Archivo", Arial, sans-serif; margin-bottom: 24px; }
+  p { line-height: 1.45; margin-bottom: 14px; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 24px; }
+  td, th { border: 2px solid #9DB7AF; padding: 9px 14px; text-align: left; }
+  th { background: #E4EAE6; }
+  .note { margin-top: 18px; margin-left: 90px; width: 570px; background: #FFF3DF; border: 3px solid #F2A65A;
+          border-radius: 12px; padding: 12px 18px; font-size: 28px; line-height: 1.4; }
+  .pin { background: #FCE3BF; }
+  .a { animation-fill-mode: both; animation-duration: .45s; animation-timing-function: ease-out; }
+  @keyframes on { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes gone { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes lime { from { background: transparent; } to { background: #C8F751; } }
+  .typed { display: inline-block; animation: type 1.6s steps(38) .4s both; }
+  .swap { display: inline-grid; border-radius: 6px; padding: 0 6px; font-weight: 700; }
+  .swap > span { grid-area: 1 / 1; }
+  .old { animation: gone .2s both; }
+  .new { animation: on .35s both; }
+  .who { display: inline-block; vertical-align: top; background: #B4532A; color: #fff; font: 700 21px "Inter", sans-serif; border-radius: 0 8px 8px 8px; border-left: 3px solid #072B27; padding: 2px 10px; margin-top: 24px; }
+  .tag { float: right; font: 700 22px "JetBrains Mono", Consolas, monospace; background: #0D453E; color: #C8F751;
+         border-radius: 8px; padding: 3px 12px; }
+  .ask { position: absolute; left: 40px; right: 40px; bottom: 40px; height: 82px; background: #072B27; color: #fff;
+         border-radius: 14px; font: 500 30px/82px "JetBrains Mono", Consolas, monospace; padding: 0 30px; white-space: nowrap; }
+  .ask b { color: #C8F751; }
+  .cover { position: absolute; inset: 0; background: #F1F3EE; z-index: 9; animation: on .4s linear 8.6s both; }
 </style>
 </head>
 <body>
-  <div class="top">
-    <div>
-      <div class="brand"><i></i>gdoc-surgical</div>
-      <h1>Change one line.<br><mark>Keep everyone's work.</mark></h1>
-    </div>
-  </div>
+<h2 style="left:40px">A shared document</h2>
+<div class="doc" style="left:40px">
+  <h3>Launch plan</h3>
+  <p>Public launch: <b>5 March</b></p>
+  <table><tr><th>Risk</th><th>Status</th></tr><tr><td>Payments</td><td>Open</td></tr></table>
+  <p><span class="typed">Risk: partner may be late</span><span class="who">Dina</span></p>
+  <p><span class="pin">Budget: two weeks of support</span></p>
+  <div class="note">Sam: Check this with finance.</div>
+</div>
 
-  <div class="panels">
-    <!-- WITHOUT -->
-    <div class="panel bad">
-      <div class="label"><span class="dot">&#x2715;</span>AI rewrites the whole doc</div>
-      <div class="page">
-        <div class="doc rewritten">
-          <div class="bar"><span class="ic"></span><span class="t">Launch plan</span><span class="tag">WHOLE DOC REPLACED</span></div>
-          <div class="h">Launch plan</div>
-          <div class="p">Target: public launch in Q4 2026.</div>
-          <div class="p">Owner: Sam. Reviewers: Dina, Leo.</div>
-          <div class="p gone">Risk: payment partner sign-off may slip.</div>
-          <table>
-            <tr><td>Milestone</td><td>Target</td></tr>
-            <tr><td>Beta</td><td>Q4 2026</td></tr>
-            <tr><td>Launch</td><td>Q4 2026</td></tr>
-          </table>
-        </div>
-        <div class="side">
-          <div class="bubble">
-            <div class="who"><span class="av">D</span>Dina</div>
-            <div class="msg">Check with finance before we move dates.</div>
-            <div class="strike"></div>
-          </div>
-          <div class="stamp">Dina's line: deleted<br>Her comment: detached</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- WITH -->
-    <div class="panel good">
-      <div class="label"><span class="dot">&#x2713;</span>gdoc-surgical edits only the target</div>
-      <div class="page">
-        <div class="doc">
-          <div class="bar"><span class="ic"></span><span class="t">Launch plan</span><span class="tag">ONLY THE DATES CHANGED</span></div>
-          <div class="h">Launch plan</div>
-          <div class="p">Target: public launch in <span class="hl">Q4 2026</span>.</div>
-          <div class="p">Owner: Sam. Reviewers: Dina, Leo.</div>
-          <div class="p"><span class="risk">Risk: payment partner sign-off may slip.</span></div>
-          <table>
-            <tr><td>Milestone</td><td>Target</td></tr>
-            <tr><td>Beta</td><td><span class="hl">Q4 2026</span></td></tr>
-            <tr><td>Launch</td><td><span class="hl">Q4 2026</span></td></tr>
-          </table>
-        </div>
-        <div class="side">
-          <div class="bubble">
-            <span class="pin"></span>
-            <div class="who"><span class="av">D</span>Dina</div>
-            <div class="msg">Check with finance before we move dates.</div>
-          </div>
-          <div class="stamp">Dina's line: kept<br>Her comment: still pinned</div>
-        </div>
-      </div>
-      <div class="term"><b>[OK]</b> Replaced 3 occurrence(s).</div>
-    </div>
+<div class="a" style="animation-name:on;animation-delay:3.4s">
+  <h2 style="left:820px">After your agent's edit</h2>
+  <div class="doc" style="left:820px">
+    <h3>Launch plan</h3>
+    <p>Public launch: <span class="swap a" style="animation:lime .3s 5.4s both">
+      <span class="old" style="animation-delay:5.4s">5 March</span><span class="new" style="animation-delay:5.5s">9 March</span></span>
+      <span class="tag a" style="animation-name:on;animation-delay:5.7s">changed</span></p>
+    <table><tr><th>Risk</th><th>Status</th></tr><tr><td>Payments</td>
+      <td class="a" style="animation-name:lime;animation-delay:4.4s"><span class="swap">
+      <span class="old" style="animation-delay:4.4s">Open</span><span class="new" style="animation-delay:4.5s">Done</span></span>
+      <span class="tag a" style="animation-name:on;animation-delay:4.7s">changed</span></td></tr></table>
+    <p>Risk: partner may be late <span class="tag a" style="animation-name:on;animation-delay:6.4s">kept</span></p>
+    <p><span class="pin">Budget: two weeks of support</span></p>
+    <div class="note">Sam: Check this with finance. <span class="tag a" style="animation-name:on;animation-delay:6.7s">kept</span></div>
   </div>
+</div>
+
+<div class="ask a" style="animation-name:on;animation-delay:2.3s"><b>You:</b> Mark Payments as Done and move the launch to 9 March.</div>
+<div class="cover"></div>
 </body>
 </html>
