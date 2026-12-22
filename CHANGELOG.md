@@ -25,6 +25,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Plugin manifests, a `VERSION` file and reference pages.
 
 ### Changed
+- An edit no longer starts with reading the whole document. One line in a document of about 40 pages takes an agent 83 tokens to read and write, down from 27,577 (`python tests/bench_tokens.py --v1`).
 - The command line is now `skills/gdoc-surgical/scripts/gdoc.py DOC`. Python standard library only, nothing to `pip install`.
 - `gdoc_surgical.py` still works and forwards to it. Old command names and flags keep working.
 - What to type for old commands:

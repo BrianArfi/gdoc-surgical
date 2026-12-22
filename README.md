@@ -88,6 +88,8 @@ What an agent reads plus writes for one change, in estimated tokens (characters 
 
 Made-up documents in the built-in simulation, 22 December 2026. The instructions in SKILL.md, about 900 tokens read once per session, are not counted. Repeat it with `python tests/bench_tokens.py`.
 
+Version 1.0.0 read the whole document before every write: 27,577 tokens for the first job (332 times more) and 27,562 for the second (262 times more). `--v1` measures that too, in a git clone.
+
 ## How it works
 
 1. **Read the live document.** `outline`, `find` and `read` show only the part that is needed.
