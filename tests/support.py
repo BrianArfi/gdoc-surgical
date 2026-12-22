@@ -7,6 +7,7 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..',
                                 'skills', 'gdoc-surgical', 'scripts'))
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 # The tests never write into the real cache folder.
 os.environ.setdefault('GDOC_SURGICAL_CACHE', tempfile.mkdtemp(prefix='gdoc-test-'))
 

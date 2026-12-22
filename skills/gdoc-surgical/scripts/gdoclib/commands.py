@@ -177,6 +177,9 @@ def send(api, doc_id, make, dry_run=False, verify=True, remember=True):
             result.update(lines=batch.lines, notes=batch.notes, rev=doc.revision or '')
             if not requests:
                 return result
+    if not isinstance(reply, dict) or not reply.get('documentId'):
+        raise GdocError('Google did not confirm the write. Check with gdoc.py read DOC before '
+                        'you retry.', ERROR)
     result['written'] = True
     if merge:
         batch.notes.append('The document kept changing: Google merged this write into the '

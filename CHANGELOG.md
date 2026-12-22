@@ -19,6 +19,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - README: a concrete problem scenario, who it is for and not for, a Before / After table, an animated hero, before/after and how-it-works GIFs, and a second real recording that shows the guards refusing (`docs/guards.gif`). Sources and one-command re-render scripts are in `docs/src/`.
 - `replace` counts matches in table cells too before it writes, and reports the split: `Found 'X' 3 time(s): 1 in paragraphs, 2 in table cells.`
 
+## [2.0.0]
+
+### Changed
+- Rewritten with the standard library only. The command line is `skills/gdoc-surgical/scripts/gdoc.py`; `gdoc_surgical.py` still works and forwards to it.
+
 ## [1.0.0] - 2026-09-22
 <!-- source: git commit 29c8b59 "gdoc-surgical: edit a Google Doc in place instead of overwriting it" (2026-09-22 13:18 +0700), the initial and only commit. No git tag or GitHub release exists; 1.0.0 labels this first public cut. -->
 
