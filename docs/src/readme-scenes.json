@@ -130,7 +130,7 @@
       "out": "OK 1 edit in \"PRD: Refunds (demo)\" (verified, rev 5ecd)"
      },
      {
-      "out": "  undo: Spec / Risks / table 1 / row 1 \"Payments\" / Status: \"Open\" -> \"Done\""
+      "out": "  undo: Spec / Risks / table 1 / row 1 \"Payments\" / Status: \"Done\" -> \"Open\""
      },
      {
       "out": "demo document (local emulator)"
