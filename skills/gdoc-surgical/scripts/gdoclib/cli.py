@@ -1,5 +1,5 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
-"""Command line. Step 1 of 2.0: the read commands outline, find and read."""
+"""Command line: the read commands. The writing ones live in commands.py."""
 import argparse
 import os
 import re
@@ -24,8 +24,8 @@ def backend(args, doc_id):
     from . import api
     if doc_id == 'demo':
         from . import emulator
-        folder = os.environ.get('GDOC_SURGICAL_CACHE') or os.path.join(
-            os.path.expanduser('~'), '.cache', 'gdoc-surgical')
+        from . import journal
+        folder = journal.cache_dir()
         service = emulator.Service(folder)
         if not os.path.exists(service.path('demo')):
             service.add(emulator.sample())
@@ -188,11 +188,19 @@ def main(argv=None):
     if argv[:1] == ['--version']:
         print('gdoc-surgical ' + __version__)
         return OK
-    if not argv or argv[0] not in COMMANDS:
-        print('Usage: gdoc.py {%s} DOC (DOC = id, URL or demo)' % ','.join(COMMANDS),
+    from . import commands
+    names = COMMANDS + commands.NAMES
+    if argv[:1] in (['-h'], ['--help']):
+        print('Usage: gdoc.py COMMAND DOC (DOC = id, URL or demo)\nCommands: %s\n'
+              'gdoc.py COMMAND --help lists its flags.' % ', '.join(names))
+        return OK
+    if not argv or argv[0] not in names:
+        print('Usage: gdoc.py {%s} DOC (DOC = id, URL or demo)' % ','.join(names),
               file=sys.stderr)
         return NOT_FOUND
     try:
+        if argv[0] in commands.NAMES:
+            return commands.run(argv[0], argv[1:])
         return run(argv[0], argv[1:])
     except GdocError as exc:
         print('ERROR %s' % exc.message, file=sys.stderr)

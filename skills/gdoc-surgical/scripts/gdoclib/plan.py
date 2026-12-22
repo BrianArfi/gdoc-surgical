@@ -224,8 +224,9 @@ def matches(ctx, op, needle, one=False):
     doc, tab = ctx.doc, ctx.tab(op)
     hits = model.find(doc, needle, tab, op.get('section'), bool(op.get('match_case')))
     if not hits:
-        near = model.closest(doc, needle, tab, 1)
-        hint = ' Closest: "%s"' % near[0][1] if near else ''
+        near = model.closest(doc, needle, tab, 3)
+        hint = '\nClosest: %s' % ' | '.join(
+            '[%s] "%s"' % (model.place(doc, p), short(text, 60)) for p, text in near) if near else ''
         raise GdocError('Nothing matches "%s".%s' % (short(needle, 40), hint), NOT_FOUND)
     if op.get('nth') is not None:
         n = int(op['nth'])
@@ -406,7 +407,8 @@ def op_add_row(ctx, op):
     need(op, 'cells')
     table = pick_table(ctx, op)
     _unmerged(table)
-    r = pick_row(ctx, table, -1 if op.get('row') is None else op['row'])
+    # no --row: "the last row", also after a re-plan
+    r = len(table.rows) - 1 if op.get('row') is None else pick_row(ctx, table, op['row'])
     values = split_values(op['cells'])
     if len(values) > table.columns:
         ctx.batch.notes.append('%d values for %d columns, the extra ones are dropped.'
@@ -448,7 +450,7 @@ def op_add_col(ctx, op):
     need(op, 'cells')
     table = pick_table(ctx, op)
     _unmerged(table)
-    c = pick_col(ctx, table, table.columns - 1 if op.get('col') is None else op['col'])
+    c = table.columns - 1 if op.get('col') is None else pick_col(ctx, table, op['col'])
     values = split_values(op['cells'])[:len(table.rows)]
     seg = table.seg
     requests = [{'insertTableColumn': {'tableCellLocation': {
