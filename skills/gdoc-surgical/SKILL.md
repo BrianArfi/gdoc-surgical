@@ -39,6 +39,7 @@ gdoc.py push doc.md
 | Table cell | `set-cell DOC --table 0 --row "Pilot" --col "Date" --with "26 February"` |
 | New row (revision log) | see below the table |
 | Add text | `insert DOC --section "Risks" --md "- A new risk"` (or `--after`, `--end`) |
+| Long text, or text with quotes, `$` or backticks | put it in a file: `--md @notes.md` (also `--with`, `--text`) |
 | Link or format | `link DOC --find X --url U`, `style DOC --find X --bold` |
 | Remove | `delete-row`, `delete-col`, `delete` (all need `--expect`) |
 | Review comments | `comments DOC`, `comments reply DOC 1 --text "Done" --resolve` |

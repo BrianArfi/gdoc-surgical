@@ -2,7 +2,9 @@
 """Library of gdoc-surgical. The command line lives in ../gdoc.py."""
 import argparse
 import difflib
+import os
 import re
+import sys
 
 __version__ = '2.0.0'
 
@@ -36,6 +38,21 @@ class Parser(argparse.ArgumentParser):
         wrong = re.search(r'unrecognized arguments: (--[\w-]+)', message)
         raise GdocError('%s: %s.%s All flags: %s --help' % (
             self.prog, message, did_you_mean(wrong.group(1), flags) if wrong else '', self.prog), NOT_FOUND)
+
+
+def text_value(value, stdin=False):
+    """`@notes.md` is the text of that file, and `-` what comes in on standard input (stdin=True)."""
+    if value == '-' and stdin:
+        return sys.stdin.buffer.read().decode('utf-8-sig').rstrip('\r\n')
+    if not value or value[0] != '@' or '\n' in value:
+        return value
+    path = os.path.expanduser(value[1:])
+    if os.path.isfile(path):
+        with open(path, encoding='utf-8-sig') as f:
+            return f.read().rstrip('\n')
+    if re.search(r'(?i)^\S+\.(md|markdown|txt)$', path):
+        raise GdocError('There is no file "%s". Nothing changed.' % path, NOT_FOUND)
+    return value
 
 
 def u16(text):

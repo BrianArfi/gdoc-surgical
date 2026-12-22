@@ -111,6 +111,7 @@ Details: [SECURITY.md](SECURITY.md).
 - **The test suite runs against a simulated Google Docs server. A live run on a real document is still open.**
 - It edits existing Google Docs only. It does not make documents, and does not work on Sheets or Slides.
 - Edits are written directly, not as suggestions.
+- A checklist is read and written with empty boxes. Google's API does not show or set the tick.
 - A comment pinned to the exact words you replace can come loose.
 - `undo` covers the last 10 writes per document from this computer, and refuses when that place was edited since. A restored table row or column loses its cell colours and widths.
 - `push` cannot add or remove table columns. Use `add-col` and `delete-col`.

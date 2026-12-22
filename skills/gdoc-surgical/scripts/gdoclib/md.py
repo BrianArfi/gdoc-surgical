@@ -15,6 +15,7 @@ A parsed line is a "block":
 """
 import re
 
+from . import short
 from .model import OBJ, Para, Table
 
 MONO = 'Roboto Mono'
@@ -503,6 +504,33 @@ def parse_block(source):
         return [{'kind': 'table', 'rows': [
             [parse_inline(c, cell=True) for c in r + [''] * (width - len(r))] for r in rows]}]
     return [parse_line(source)]
+
+
+# Markdown that has no form in a Google Doc made through the API. It stays as it was typed.
+_UNSHOWN = [re.compile(x, re.M) for x in (
+    r'^\s*>.*$', r'^\s*([-*_])(?:\s*\1){2,}\s*$', r'!\[[^\]\n]*\]\([^)\n]*\)', r'\[\^[^\]\n]+\]', r'^=+\s*$',
+    r'^\s*\[[^\]\n]+\]:\s*\S.*$', r'\[[^\]\n]+\]\[[^\]\n]*\]',
+    r'</?(?:a|b|i|u|em|strong|p|div|span|img|h[1-6]|ul|ol|li|sub|sup|pre|details|summary)\b[^>\n]*>')]
+_TICKED = re.compile(r'^\s*[-*+][ \t]+\[[xX]\][ \t]+(.*)$', re.M)
+
+
+def unshown(source):
+    """Notes about markdown that will not look like what it means."""
+    text = source if '\n' in source else source.replace('\\n', '\n')
+    text = '\n'.join(b for b in split_blocks(text) if not b.startswith(('<!--', '```')))
+    text = re.sub(r'`[^`\n]+`', '', text)
+    found = []
+    for pattern in _UNSHOWN:
+        found += [m.group(0).strip() for m in pattern.finditer(text)]
+    notes = []
+    if found:
+        notes.append('Readers see this as it was typed, a Google Doc has no such markdown: %s%s.%s' % (
+            ', '.join('"%s"' % short(x, 40) for x in found[:4]), ' and %d more' % (len(found) - 4) if len(found) > 4 else '',
+            ' Pictures: gdoc.py image DOC --url URL.' if any(x.startswith('![') for x in found) else ''))
+    ticked = [short(m.group(1), 40) for m in _TICKED.finditer(text)]
+    if ticked:
+        notes.append('The box is there but empty, the API cannot tick it: %s.' % ', '.join('"%s"' % t for t in ticked[:4]))
+    return notes
 
 
 def parse(source):

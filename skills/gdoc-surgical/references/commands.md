@@ -4,7 +4,11 @@
 alias or `demo`. A `tab=` in a link is honoured. `--id DOC` also works.
 
 Common flags: `--tab NAME`, `--account NAME`, `--token FILE`, `--auth gcloud`,
-`--json`. Every command that writes also has `--dry-run` and `--no-verify`.
+`--json`. Every command that writes also has `--dry-run` and `--no-verify`. A flag
+that a command does not use is refused, so nothing you asked for is skipped.
+
+`--md`, `--with` and `--text` also take a file: `--md @notes.md`. `--md -` reads
+standard input. Use this for long text or text with quotes, `$` or backticks.
 
 A write prints:
 
@@ -66,6 +70,8 @@ gdoc.py replace DOC --find "two week pilot" --with "three week pilot"
 
 Several matches: exit 3 and a numbered list. Then `--nth N`, `--section NAME` or
 `--all`. Only the words that differ are rewritten. `--match-case` is optional.
+`--with` is plain text: `**bold**` or `[text](url)` in it is refused, because
+readers would see the marks (`--literal` writes them anyway).
 
 ### insert (old name: append)
 
@@ -74,9 +80,11 @@ gdoc.py insert DOC --after "reference number" --md "They can cancel within a day
 gdoc.py insert DOC --end --md "## Next steps\n- Tell support"
 ```
 
-Places: `--after TEXT`, `--before TEXT`, `--section NAME` (at its end),
-`--start`, `--end`. `--md` takes headings, lists, checkboxes, bold, italic,
-code, links and tables. `--text` adds plain lines. `\n` starts a new line.
+Places: `--after TEXT`, `--before TEXT`, `--section NAME` (at its end, or right
+under the heading with `--start`), `--start`, `--end`. `--md` takes headings,
+lists, checkboxes, bold, italic, code, links and tables. A `NOTE` names what a
+Google Doc cannot show, such as quotes and rules. `--text` adds plain lines.
+`\n` starts a new line.
 
 ### delete
 
@@ -120,14 +128,15 @@ The address must be public, because Google fetches it.
 ```bash
 gdoc.py set-cell DOC --table 0 --row "Pilot" --col "Date" --with "26 February" --expect "19 February"
 gdoc.py add-row DOC --table 2 --cells "v1.2|16 February|New dates"
-gdoc.py delete-row DOC --table 1 --row "Support load" --expect "Lee"
 gdoc.py add-col DOC --table 1 --cells "Due|1 March|2 March|3 March"
+gdoc.py delete-row DOC --table 1 --row "Support load" --expect "Lee"
 gdoc.py delete-col DOC --table 1 --col "Status" --expect "Open"
 gdoc.py add-table DOC --section "Scope" --rows "Method|Days" --rows "Card|3"
 ```
 
 `add-row` puts the row below `--row` (default: last). A version number at or
-below one in the table is refused (`--allow-version-regression`).
+below one in the table is refused (`--allow-version-regression`). So is a value
+that has no column or row. A bar inside a cell is written `\|`.
 `insert-row` and `insert-table` are the old names of `add-row` and `add-table`.
 
 ## Many changes at once

@@ -8,7 +8,7 @@ import difflib
 import re
 import unicodedata
 
-from . import AMBIGUOUS, ERROR, NOT_FOUND, Change, GdocError, md, model, short, u16
+from . import AMBIGUOUS, ERROR, NOT_FOUND, Change, GdocError, did_you_mean, md, model, short, u16
 from .blocks import (TEXT_FIELDS, delete_blocks, fill_cell, insert_blocks, new_column_text_index,
                      new_row_text_index, para_spec, paragraph_style, restore_paragraph,
                      text_style)
@@ -219,8 +219,47 @@ def need(op, *names):
             raise GdocError('%s needs --%s' % (op.get('op'), name.replace('_', '-')), NOT_FOUND)
 
 
+def expected(op, text, what):
+    """--expect names text that must be in the target."""
+    expect = op.get('expect')
+    if expect is not None and model.fold(str(expect)) not in model.fold(text):
+        raise GdocError('The %s does not contain --expect "%s". It is: "%s". Nothing changed.'
+                        % (what, short(str(expect), 60), short(text, 120)), NOT_FOUND)
+
+
+# Marks that only markdown gives a meaning. In a plain text field readers would see them.
+_MARKS = re.compile(r'(?<![\w*\\])\*\*(?=\S)(?P<bold>[^\n]+?)(?<=\S)\*\*(?![\w*])'
+                    r'|(?<![\w~])~~(?=\S)(?P<strike>[^~\n]+)~~(?![\w~])'
+                    r'|\[(?P<words>[^\[\]\n]+)\]\((?P<url>(?:https?://|mailto:)[^()\s]+)\)')
+
+
+def plain(op, text, old=''):
+    """The text of a field that is written as it stands, or an error when it holds markdown."""
+    m = None if op.get('literal') or _MARKS.search(old) else _MARKS.search(text)
+    if not m:
+        return text
+    if op['op'] == 'insert':
+        todo = 'Use --md instead of --text.'
+    else:
+        words = m.group('bold') or m.group('strike') or m.group('words')
+        todo = 'Write "%s", then run: gdoc.py %s DOC --find "%s" %s.' % (
+            short(words, 40), 'link' if m.group('url') else 'style', short(words, 40),
+            '--url "%s"' % m.group('url') if m.group('url') else '--bold' if m.group('bold') else '--strike')
+    raise GdocError('"%s" is markdown, and this field is plain text: readers would see the marks. %s '
+                    'To write the marks on purpose add --literal. Nothing changed.'
+                    % (short(m.group(0), 60), todo), NOT_FOUND)
+
+
 def matches(ctx, op, needle, one=False):
     """The matches the operation is about."""
+    hits = _matches(ctx, op, needle, one)
+    if op.get('op') != 'delete':                # delete checks the whole block itself
+        for m in hits:
+            expected(op, m.para.shown(), 'paragraph with "%s"' % short(needle, 40))
+    return hits
+
+
+def _matches(ctx, op, needle, one):
     doc, tab = ctx.doc, ctx.tab(op)
     hits = model.find(doc, needle, tab, op.get('section'), bool(op.get('match_case')))
     if not hits:
@@ -268,11 +307,20 @@ def pick_col(ctx, table, value):
     return c
 
 
-def split_values(value):
-    """Cell values from "A|B|C" or a list."""
+def split_values(op, name='cells', value=None):
+    """Cell values from "A|B|C" (a bar in a cell is \\|) or a list."""
+    value = op[name] if value is None else value
     if isinstance(value, str):
-        value = value.split('|')
-    return [str(v).strip() for v in value]
+        value = [v.replace('\\|', '|') for v in re.split(r'(?<!\\)\|', value)]
+    return [plain(op, str(v).strip()) for v in value]
+
+
+def _fits(values, room, what, names):
+    """A value too many would be lost, so nothing is written."""
+    if len(values) > room:
+        raise GdocError('%d values for %d %s (%s). The value "%s" has no place. Nothing changed. '
+                        'A bar inside a cell is written \\|.' % (
+                            len(values), room, what, short(' | '.join(names), 60), short(values[room], 40)), NOT_FOUND)
 
 
 def _name(table):
@@ -293,7 +341,7 @@ def _unmerged(table):
 
 def op_replace(ctx, op):
     need(op, 'find', 'with')
-    find, new = str(op['find']), str(op['with'])
+    find, new = str(op['find']), plain(op, str(op['with']), str(op['find']))
     for m in matches(ctx, op, find):
         old = m.text
         loose = len(old) == len(find) and any(x.lower() != y.lower() for x, y in zip(old, find))
@@ -386,7 +434,7 @@ def op_set_cell(ctx, op):
     if c >= len(table.rows[r].cells):
         raise GdocError('Row %d has no column %d.' % (r, c), NOT_FOUND)
     cell = table.rows[r].cells[c]
-    new = str(op['with'])
+    new = plain(op, str(op['with']), cell.text)
     if c == 0 and not op.get('allow_version_regression'):
         check_new_version(new, _rows_text(table))
     expect = op.get('expect')
@@ -409,11 +457,9 @@ def op_add_row(ctx, op):
     _unmerged(table)
     # no --row: "the last row", also after a re-plan
     r = len(table.rows) - 1 if op.get('row') is None else pick_row(ctx, table, op['row'])
-    values = split_values(op['cells'])
-    if len(values) > table.columns:
-        ctx.batch.notes.append('%d values for %d columns, the extra ones are dropped.'
-                               % (len(values), table.columns))
-        values = values[:table.columns]
+    values = split_values(op)
+    _fits(values, table.columns, 'columns', table.header)
+    expected(op, ' | '.join(table.rows[r].texts), 'row above the new one')
     if values and not op.get('allow_version_regression'):
         check_new_version(values[0], _rows_text(table))
     seg, at = table.seg, table.rows[r].end
@@ -451,7 +497,8 @@ def op_add_col(ctx, op):
     table = pick_table(ctx, op)
     _unmerged(table)
     c = table.columns - 1 if op.get('col') is None else pick_col(ctx, table, op['col'])
-    values = split_values(op['cells'])[:len(table.rows)]
+    values = split_values(op)
+    _fits(values, len(table.rows), 'rows', [r.texts[0] if r.texts else '' for r in table.rows])
     seg = table.seg
     requests = [{'insertTableColumn': {'tableCellLocation': {
         'tableStartLocation': seg.location(table.start), 'rowIndex': 0, 'columnIndex': c},
@@ -485,6 +532,8 @@ def op_delete_col(ctx, op):
 def gap(ctx, op):
     """(segment, block list, position, words for the output) of an insert."""
     doc = ctx.doc
+    if op.get('after') is not None and op.get('before') is not None:
+        raise GdocError('--after and --before are two places. Keep one.', NOT_FOUND)
     anchor = op.get('after') if op.get('after') is not None else op.get('before')
     if anchor is not None:
         after = op.get('after') is not None
@@ -499,8 +548,10 @@ def gap(ctx, op):
             'after' if after else 'before', short(str(anchor), 40)))
     if op.get('section'):
         head = model.find_section(doc, op['section'], ctx.tab(op))
-        return (head.seg, head.seg.blocks, model.section_end(head.seg, head),
-                'at the end of section "%s"' % short(head.shown(), 40))
+        end = model.section_end(head.seg, head)
+        expected(op, _all_text(head.seg.blocks[head.top:end]), 'section')
+        return (head.seg, head.seg.blocks, head.top + 1 if op.get('start') else end,
+                'at the %s of section "%s"' % ('start' if op.get('start') else 'end', short(head.shown(), 40)))
     seg = (ctx.tab(op) or doc.tabs[0]).body
     if op.get('start'):
         return seg, seg.blocks, 0, 'at the start'
@@ -579,7 +630,10 @@ def plain_specs(text):
 def op_insert(ctx, op):
     if op.get('md') is None and op.get('text') is None:
         raise GdocError('insert needs --md "markdown" or --text "lines"', NOT_FOUND)
-    specs = markdown_specs(op['md']) if op.get('md') is not None else plain_specs(op['text'])
+    if op.get('md') is not None and op.get('text') is not None:
+        raise GdocError('Give --md or --text, not both.', NOT_FOUND)
+    specs = markdown_specs(op['md']) if op.get('md') is not None else plain_specs(plain(op, str(op['text'])))
+    ctx.batch.notes += md.unshown(op['md']) if op.get('md') is not None else []
     seg, blocks, k, where = gap(ctx, op)
     if any(s['kind'] == 't' for s in specs) and (seg.kind == 'footnote'
                                                  or blocks is not seg.blocks):
@@ -592,7 +646,7 @@ def op_insert(ctx, op):
 def op_add_table(ctx, op):
     if op.get('rows'):
         rows = op['rows'] if isinstance(op['rows'], list) else [op['rows']]
-        rows = [split_values(r) for r in rows]
+        rows = [split_values(op, value=r) for r in rows]
         width = max(len(r) for r in rows)
         rows = [[[para_spec(v)] for v in r + [''] * (width - len(r))] for r in rows]
         specs = [{'kind': 't', 'rows': rows}]
@@ -662,6 +716,20 @@ OPS = {
     'delete-col': op_delete_col, 'add-table': op_add_table, 'insert': op_insert,
     'delete': op_delete, 'image': op_image,
 }
+# What each operation reads. A field that is not here would do nothing, so it is refused.
+STYLES = ('bold', 'italic', 'underline', 'strike', 'code', 'color', 'highlight', 'off', 'heading', 'clear')
+_PICK = ('section', 'match_case', 'nth', 'all', 'expect')
+_PLACE = ('after', 'before', 'section', 'start', 'end', 'nth', 'match_case', 'expect')
+TAKES = {
+    'replace': ('find', 'with', 'literal') + _PICK, 'link': ('find', 'url') + _PICK,
+    'style': ('find',) + STYLES + _PICK,
+    'set-cell': ('table', 'row', 'col', 'with', 'expect', 'allow_version_regression', 'literal'),
+    'add-row': ('table', 'row', 'cells', 'expect', 'allow_version_regression', 'literal'),
+    'delete-row': ('table', 'row', 'expect'), 'add-col': ('table', 'col', 'cells', 'literal'),
+    'delete-col': ('table', 'col', 'expect'), 'add-table': ('rows', 'md', 'literal') + _PLACE,
+    'insert': ('md', 'text', 'literal') + _PLACE, 'image': ('url', 'width') + _PLACE,
+    'delete': ('paragraph', 'section', 'expect', 'nth', 'match_case'),
+}
 # Names of version 1.
 ALIASES = {'linkify': ('link', {'all': True}), 'insert-row': ('add-row', {}),
            'insert-table': ('add-table', {}), 'append': ('insert', {'end': True})}
@@ -678,6 +746,13 @@ def normalise(op):
                         NOT_FOUND)
     op.update(extra)
     op['op'] = name
+    for key, value in sorted(op.items()):
+        if key not in TAKES[name] + ('op', 'tab') and value is not None and value is not False:
+            flag = key.replace('_', '-')
+            hint = ' Format after it: gdoc.py style DOC --find "text" --%s.' % flag if key in STYLES else \
+                did_you_mean(key, TAKES[name])
+            raise GdocError('%s does not take --%s.%s It takes: %s. Nothing changed.' % (
+                name, flag, hint, ', '.join('--' + k.replace('_', '-') for k in TAKES[name] + ('tab',))), NOT_FOUND)
     return op
 
 

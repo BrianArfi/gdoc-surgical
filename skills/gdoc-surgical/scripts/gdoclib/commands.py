@@ -3,7 +3,7 @@
 import copy
 import sys
 
-from . import CONFLICT, ERROR, NOT_FOUND, OK, GdocError, Parser, journal, model, plan, short
+from . import CONFLICT, ERROR, NOT_FOUND, OK, GdocError, Parser, journal, model, plan, short, text_value
 
 WRITES = tuple(sorted(plan.OPS)) + tuple(sorted(plan.ALIASES)) + ('apply',)
 NAMES = WRITES + ('list-tables', 'undo', 'auth')
@@ -12,7 +12,7 @@ CAP = 20
 TEXT_FLAGS = ('find', 'with', 'url', 'text', 'table', 'row', 'col', 'cells', 'expect', 'section',
               'md', 'after', 'before', 'paragraph', 'color', 'highlight')
 SWITCHES = ('match-case', 'allow-version-regression', 'all', 'start', 'end', 'bold', 'italic',
-            'underline', 'strike', 'code', 'clear')
+            'underline', 'strike', 'code', 'clear', 'literal')
 
 
 def _common(p):
@@ -291,7 +291,7 @@ def run(command, argv, api=None, out=None):
         for name, value in vars(args).items():
             if name not in ('words', 'id', 'account', 'token', 'auth', 'json', 'dry_run',
                             'no_verify') and value is not None and value is not False:
-                op[name] = value
+                op[name] = text_value(value, name == 'md') if name in ('md', 'with', 'text') else value
         ops = [op]
     api = api or backend(args, doc_id)
     if command == 'list-tables':

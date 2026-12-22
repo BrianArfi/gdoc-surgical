@@ -3,7 +3,7 @@
 import html
 import sys
 
-from . import NOT_FOUND, OK, GdocError, Parser, model, short
+from . import NOT_FOUND, OK, GdocError, Parser, model, short, text_value
 
 NAMES = ('comments',)
 CAP = 20
@@ -160,7 +160,7 @@ def run(command, argv, api=None, out=None):
         if action == 'resolve' and comment.get('resolved'):
             out.write('OK comment %d is already resolved, nothing sent\n' % number)
             return OK
-        text = (args.text or '') if action == 'reply' else ''
+        text = text_value(args.text or '') if action == 'reply' else ''
         if not args.dry_run:
             _ask(args, api, 'reply', doc_id, comment['id'], text, resolve)
         done = ' and '.join(([] if action == 'resolve' else ['replied to'])

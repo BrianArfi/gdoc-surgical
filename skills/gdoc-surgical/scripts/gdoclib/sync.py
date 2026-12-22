@@ -803,6 +803,9 @@ def _merge(command, args, path, api, out):
             p.notes.append(problem)
         if len(comments) > len(marked):
             p.notes.append('Comment lines of your own are not sent.')
+        old = set(u.line for units in parsed['base'].values() for u in units)
+        p.notes += md.unshown('\n'.join(u.line for units in parsed['mine'].values() for u in units
+                                        if u.line not in old))
         last[:] = [p]
         return p
 

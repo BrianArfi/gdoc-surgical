@@ -19,6 +19,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `comments`, `comments reply` and `comments resolve`. They need `auth --with-comments`.
 - `doctor`, `alias`, `demo` (a sample document in a built-in emulator, no account needed).
 - `--dry-run` on every command that writes. After a write the result is read back and checked.
+- `--md @notes.md` takes the text from a file, `--md -` from standard input. `--with` and `--text` take a file too.
+- A `NOTE` after a write names Markdown that a Google Doc cannot show, such as quotes, rules and ticked boxes.
 - Sign-in without extra packages, `--no-browser`, `--auth gcloud`, `GDOC_ACCESS_TOKEN`.
 - Plugin manifests, a `VERSION` file and reference pages.
 
@@ -37,6 +39,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 | `read`, `list-tables`, `set-cell`, `delete-row`, `auth` | the same | `--id ID` or just `ID` |
 
 - `read` of a long document without a scope prints the outline. Use `--all` for the whole text.
+- A flag that a command does not use is refused. Before, it was accepted and did nothing.
+- `insert-row` with more values than columns is refused. 1.0 dropped the extra ones.
+- `**bold**` or `[text](url)` in a plain text field such as `--with` is refused, because readers would see the marks. `--literal` writes it anyway.
 - Sign-in asks only for the Docs permission. `--with-comments` adds full Drive access. Old tokens still work.
 
 ### Fixed
