@@ -229,7 +229,7 @@ def test_delete_against_change_is_a_conflict(pulled):
     edit(path, '- Wallet balance\n', '')
     edit(path, 'The shopper picks items', 'The buyer picks items')
     run(s, 'replace', doc_id, '--find', 'Wallet balance', '--with', 'Wallet credit')
-    run(s, 'delete', doc_id, '--paragraph', 'The shopper picks items')
+    run(s, 'delete', doc_id, '--paragraph', 'The shopper picks items', '--expect', 'shopper')
     code, out = push(s, path)
     assert code == 4, out
     assert 'Wallet credit' in service_text(s, doc_id)
