@@ -160,6 +160,19 @@ def view(s, doc_id):
     return dict((seg.key, strip(journal.records(seg.blocks))) for seg in doc.segments())
 
 
+def new_cell(text, neighbour):
+    """A cell of an added row or column keeps the paragraph style and bullet of
+    the cell it was inserted next to."""
+    last = neighbour[-1]
+    return [para([[text, {}]] if text else [], last['named'], last['bullet'])]
+
+
+def fills_last_line(holder, k):
+    """Is holder[k] followed only by the empty line that ends this part?"""
+    return (k + 2 == len(holder) and 'items' in holder[k + 1]
+            and not holder[k + 1]['items'])
+
+
 # -- places in the value ---------------------------------------------------------
 
 def paragraphs(tabs):
@@ -299,7 +312,7 @@ def edit_add_row(rng, word, tabs):
     rows = all_tables[n]['rows']
     r = rng.randrange(len(rows))
     values = [word() if rng.random() < 0.8 else '' for _ in rows[0]]
-    rows.insert(r + 1, [[plain(v)] for v in values])
+    rows.insert(r + 1, [new_cell(v, cell) for v, cell in zip(values, rows[r])])
     return 'add-row', ['--table', str(n), '--row', str(r), '--cells', '|'.join(values)]
 
 
@@ -334,7 +347,7 @@ def edit_add_col(rng, word, tabs):
     c = rng.randrange(len(rows[0]))
     values = [word() for _ in rows]
     for row, v in zip(rows, values):
-        row.insert(c + 1, [plain(v)])
+        row.insert(c + 1, new_cell(v, row[c]))
     return 'add-col', ['--table', str(n), '--col', str(c), '--cells', '|'.join(values)]
 
 
@@ -360,7 +373,10 @@ def edit_insert(rng, word, tabs):
     holder, k = next((h, k) for q, h, k, _, _ in paragraphs(tabs) if q is p)
     anchor, new = p['items'][i][0], word() + ' ' + word()
     side = rng.choice(['after', 'before'])
-    holder.insert(k + 1 if side == 'after' else k, plain(new))
+    if side == 'after' and fills_last_line(holder, k):
+        holder[k + 1] = plain(new)
+    else:
+        holder.insert(k + 1 if side == 'after' else k, plain(new))
     return 'insert', ['--' + side, anchor, '--text', new]
 
 
@@ -372,9 +388,14 @@ def edit_add_table(rng, word, tabs):
     p, holder, k, i = rng.choice(spots)
     values = [[word(), word()], [word(), '']]
     new = {'rows': [[[plain(v)] for v in row] for row in values]}
+    fills = fills_last_line(holder, k)
     holder.insert(k + 1, new)
-    # a table is always followed by a paragraph
-    if k + 2 >= len(holder) or 'rows' in holder[k + 2]:
+    # the Docs API puts a newline before the table it inserts at the end of a
+    # paragraph, so an empty paragraph follows the new table
+    if fills:
+        # the empty last line is used: the new newline lands before the table
+        holder.insert(k + 1, para([]))
+    else:
         holder.insert(k + 2, para([]))
     args = ['--after', p['items'][i][0]]
     for row in values:
@@ -480,7 +501,9 @@ def test_random_documents_and_edits(tmp_path, monkeypatch):
                 break
     report = '\n'.join('%s x%d: %s' % (k, len(v), v[0]) for k, v in sorted(failures.items()))
     assert not failures, report
-    assert len(done) == 8 + 1 or len(done) >= 8, done
+    assert set(done) == {'replace', 'link', 'style', 'set-cell', 'add-row', 'delete-row',
+                         'add-col', 'delete-col', 'insert', 'add-table', 'delete',
+                         'apply'}, done
     assert sum(done.values()) > 500, done
 
 
