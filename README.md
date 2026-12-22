@@ -77,9 +77,16 @@ Add `--dry-run` to any write to see it without sending it. Every command: [comma
 
 ## Measured
 
-<!-- measured: Kubi fills this after the old-against-new test -->
+What an agent reads plus writes for one change, in estimated tokens (characters / 4):
 
-You can count the text an agent handles on the demo document with `python tests/bench_tokens.py`.
+| Job | gdoc-surgical | Read the whole document, write it back | Times fewer |
+| :-- | --: | --: | --: |
+| Fix one line, document of about 40 pages | 83 | 54,115 | 652 |
+| Update one table cell, same document | 105 | 54,114 | 515 |
+| Add a section, same document | 591 | 54,131 | 92 |
+| Fix one line, two page document | 83 | 700 | 8 |
+
+Made-up documents in the built-in simulation, 22 December 2026. The instructions in SKILL.md, about 900 tokens read once per session, are not counted. Repeat it with `python tests/bench_tokens.py`.
 
 ## How it works
 
