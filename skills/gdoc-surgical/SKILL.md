@@ -1,6 +1,6 @@
 ---
 name: gdoc-surgical
-description: Edit an existing Google Doc in place without overwriting it. Use when asked to fix a line in this Google Doc, update the table, add a revision row, link a reference, append a section, rewrite a part, or answer review comments. Hand edits, comments, images and sharing survive. Not for making a new document, Google Sheets or Google Slides.
+description: Edit an existing Google Doc in place without overwriting it. Use when asked to fix a line in this Google Doc, update the table, add a revision row, link a reference, append a section, rewrite a part, answer review comments, or undo your last edit there. Hand edits, comments, images and sharing survive. Not for making a new document, Google Sheets or Google Slides.
 ---
 
 # gdoc-surgical
