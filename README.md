@@ -138,7 +138,7 @@ Yes, Apache-2.0. The Google Cloud client it needs is free to create.
 
 ## Related skills
 
-- [deck-visuals](https://github.com/BrianArfi/deck-visuals): write about 100 short lines, get a slide deck that shows ideas as pictures
+- [deck-visuals](https://github.com/BrianArfi/deck-visuals): write a short text file (74 lines for nine slides), get a deck that shows ideas as pictures
 - [ai-prototype-kit](https://github.com/BrianArfi/ai-prototype-kit): describe screens in plain text, get a clickable prototype or a page to share
 - [artifact-comments](https://github.com/BrianArfi/artifact-comments): pin comments to the exact spot on any HTML page
 - [animated-readme](https://github.com/BrianArfi/animated-readme): a README people get in ten seconds, with GIFs rendered from HTML
