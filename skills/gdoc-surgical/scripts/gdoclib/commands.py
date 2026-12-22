@@ -4,10 +4,10 @@ import argparse
 import copy
 import sys
 
-from . import CONFLICT, ERROR, NOT_FOUND, OK, GdocError, model, plan, short
+from . import CONFLICT, ERROR, NOT_FOUND, OK, GdocError, journal, model, plan, short
 
 WRITES = tuple(sorted(plan.OPS)) + tuple(sorted(plan.ALIASES)) + ('apply',)
-NAMES = WRITES + ('list-tables', 'auth')
+NAMES = WRITES + ('list-tables', 'undo', 'auth')
 CAP = 20
 
 TEXT_FLAGS = ('find', 'with', 'url', 'text', 'table', 'row', 'col', 'cells', 'expect', 'section',
@@ -134,7 +134,7 @@ def difference(before, predicted, after, exact):
     return short(missing[0], 80) if missing else None
 
 
-def send(api, doc_id, make, dry_run=False, verify=True):
+def send(api, doc_id, make, dry_run=False, verify=True, remember=True):
     """Read, plan with make(doc), write with a revision guard, check.
 
     Returns a result dict. `make` returns a plan.Batch.
@@ -200,6 +200,12 @@ def send(api, doc_id, make, dry_run=False, verify=True):
                     result['verified'] = True
                 else:
                     result['failed'] = wrong
+    if remember:
+        ours = after if alone and (verify or predicted is not None) else None
+        try:
+            journal.record(doc_id, doc, ours, batch.lines)
+        except OSError as exc:
+            batch.notes.append('Undo is not available for this write: %s' % exc)
     return result
 
 
@@ -289,8 +295,15 @@ def run(command, argv, api=None, out=None):
         doc = model.Doc(api.get(doc_id))
         return list_tables(doc, doc.tab(wanted_tab), args, out)
 
-    def make(doc):
-        return plan.build(doc, ops, doc.tab(wanted_tab))
+    if command == 'undo':
+        def make(doc):
+            return journal.plan_undo(doc, doc_id, predict)
+    else:
+        def make(doc):
+            return plan.build(doc, ops, doc.tab(wanted_tab))
 
-    result = send(api, doc_id, make, args.dry_run, not args.no_verify)
+    result = send(api, doc_id, make, args.dry_run, not args.no_verify,
+                  remember=command != 'undo')
+    if command == 'undo' and result['written'] and not result.get('failed'):
+        journal.drop_last(doc_id)
     return report(result, doc_id, args.json, out)
