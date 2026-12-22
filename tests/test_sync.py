@@ -49,3 +49,29 @@ def test_pull_writes_file_and_one_line(tmp_path, doc_id):
     assert text.startswith('<!-- gdoc: %s base ' % doc_id)
     assert '<!-- keep: image 1 -->' in text and '| Pilot | 19 February | Dina |' in text
     assert writes(s) == 0
+
+
+# -- diff ----------------------------------------------------------------------
+
+def test_diff_of_untouched_file_says_nothing(pulled):
+    s, path, doc_id = pulled
+    code, out = call(s, 'diff', path)
+    assert code == 0 and 'No changes' in out and writes(s) == 0
+
+
+def test_diff_lists_changes_and_writes_nothing(pulled):
+    s, path, doc_id = pulled
+    edit(path, '# Summary', '# Overview')
+    edit(path, '| Pilot | 19 February |', '| Pilot | 26 February |')
+    before, text = dump(s, doc_id), read(path)
+    code, out = call(s, 'diff', path)
+    assert code == 0 and 'Overview' in out and '26 February' in out
+    assert writes(s) == 0 and dump(s, doc_id) == before and read(path) == text
+
+
+def test_diff_shows_a_conflict(pulled):
+    s, path, doc_id = pulled
+    edit(path, 'two week pilot', 'three week pilot')
+    run(s, 'replace', doc_id, '--find', 'two week pilot', '--with', 'one month pilot')
+    code, out = call(s, 'diff', path)
+    assert code == 4 and 'CONFLICT' in out
