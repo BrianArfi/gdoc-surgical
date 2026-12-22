@@ -328,3 +328,79 @@ def test_old_output_stays_in_one_json_object():
     data = json.loads(text)
     assert code == 0 and data['ok'] and data['verified'] and data['edits'] == 1
     assert out.getvalue() == ''
+
+
+# -- undo -------------------------------------------------------------------------
+
+@pytest.mark.parametrize('command,argv,added,gone', WRITES,
+                         ids=['%d-%s' % (i, w[0]) for i, w in enumerate(WRITES)])
+def test_undo_after_each_write(command, argv, added, gone, doc_id):
+    s = new_service(doc_id)
+    before = dump(s, doc_id)
+    run(s, command, doc_id, *argv)
+    code, out = run(s, 'undo', doc_id)
+    assert code == 0 and out.startswith('OK ') and 'verified' in out, out
+    assert dump(s, doc_id) == before
+
+
+def test_undo_twice_takes_back_two_writes(doc_id):
+    s = new_service(doc_id)
+    before = dump(s, doc_id)
+    run(s, 'replace', doc_id, '--find', 'two week', '--with', 'three week')
+    run(s, 'delete', doc_id, '--section', 'Risks', '--expect', 'Payments')
+    run(s, 'undo', doc_id)
+    run(s, 'undo', doc_id)
+    assert dump(s, doc_id) == before
+    with pytest.raises(GdocError) as err:
+        run(s, 'undo', doc_id)
+    assert err.value.code == 4
+
+
+def test_undo_keeps_what_somebody_typed_elsewhere(doc_id):
+    s = new_service(doc_id)
+    run(s, 'set-cell', doc_id, '--table', '0', '--row', 'Pilot', '--col', 'Owner', '--with', 'Lee')
+    s.doc(doc_id).batch_update([typed('NEW: ')])
+    code, out = run(s, 'undo', doc_id)
+    assert code == 0, out
+    assert grid_of(s, doc_id, 0)[2][2] == 'Dina'
+    assert 'NEW: Refunds for Lumen Shop' in lines_of(s, doc_id)
+
+
+def grid_of(s, doc_id, n):
+    return [r.texts for r in model.Doc(s.doc(doc_id).get()).tables[n].rows]
+
+
+def test_undo_refuses_when_the_same_place_changed(doc_id):
+    s = new_service(doc_id)
+    run(s, 'replace', doc_id, '--find', 'two week', '--with', 'three week')
+    m = model.find(model.Doc(s.doc(doc_id).get()), 'three week')[0]
+    s.doc(doc_id).batch_update([typed('very ', m.flow.index(m.start))])
+    before, writes = dump(s, doc_id), s.calls.count('batchUpdate')
+    with pytest.raises(GdocError) as err:
+        run(s, 'undo', doc_id)
+    assert err.value.code == 4
+    assert dump(s, doc_id) == before and s.calls.count('batchUpdate') == writes
+
+
+def test_undo_refuses_to_recreate_an_object(doc_id):
+    s = new_service(doc_id)
+    run(s, 'delete', doc_id, '--paragraph', 'Owner:', '--expect', 'Owner')
+    before = dump(s, doc_id)
+    with pytest.raises(GdocError) as err:
+        run(s, 'undo', doc_id)
+    assert err.value.code == 4 and 'image or a chip' in err.value.message
+    assert dump(s, doc_id) == before
+
+
+def test_undo_dry_run_and_stale_revision(doc_id):
+    s = new_service(doc_id)
+    before = dump(s, doc_id)
+    run(s, 'replace', doc_id, '--find', 'two week', '--with', 'three week')
+    writes = s.calls.count('batchUpdate')
+    code, out = run(s, 'undo', doc_id, '--dry-run')
+    assert code == 0 and out.startswith('DRY RUN') and s.calls.count('batchUpdate') == writes
+    s.before_write.append(other(typed('NEW: ')))
+    code, out = run(s, 'undo', doc_id)
+    assert code == 0, out
+    assert 'NEW: Refunds for Lumen Shop' in lines_of(s, doc_id)
+    assert service_text(s, doc_id).count('two week') == 1

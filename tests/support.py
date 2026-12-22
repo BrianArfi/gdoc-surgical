@@ -13,9 +13,9 @@ os.environ.setdefault('GDOC_SURGICAL_CACHE', tempfile.mkdtemp(prefix='gdoc-test-
 from gdoclib import api, commands, emulator, model  # noqa: E402
 
 
-def new_service():
+def new_service(doc_id='d'):
     s = emulator.Service()
-    s.add(emulator.sample('d'))
+    s.add(emulator.sample(doc_id))
     return s
 
 
