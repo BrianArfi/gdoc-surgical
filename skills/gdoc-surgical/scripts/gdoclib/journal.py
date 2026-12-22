@@ -418,18 +418,40 @@ class Rewind(object):
         return False
 
     def _lines(self, key, k, now, want, rows):
-        ops = _opcodes(now, want)
-        if any(tag == 'replace' for tag, _, _, _, _ in ops):
-            return False
-        for tag, i1, i2, j1, j2 in reversed(ops):
-            if tag == 'delete':
-                for i in range(i2 - 1, i1 - 1, -1):
-                    seg = self.seg(key)
-                    self.send([{'deleteTable%s' % ('Row' if rows else 'Column'): {
-                        'tableCellLocation': self._at(seg, k, i, rows)}}])
-            elif tag == 'insert':
-                for j in range(j1, j2):
-                    self._add_line(key, k, i1 + (j - j1), want[j], rows)
+        """Delete and insert rows or columns. Lines that share a cell stay where
+        they are, their other cells are written by the caller."""
+        n, m = len(now), len(want)
+
+        def score(i, j):
+            same = sum(_sig(x) == _sig(y) for x, y in zip(now[i], want[j]))
+            return same + 0.001 if same else 0
+
+        best = [[0] * (m + 1) for _ in range(n + 1)]
+        for i in range(n - 1, -1, -1):
+            for j in range(m - 1, -1, -1):
+                s = score(i, j)
+                best[i][j] = max(best[i + 1][j], best[i][j + 1],
+                                 best[i + 1][j + 1] + s if s else 0)
+        steps, i, j = [], 0, 0
+        while i < n or j < m:
+            s = score(i, j) if i < n and j < m else 0
+            if s and best[i][j] == best[i + 1][j + 1] + s:
+                i, j = i + 1, j + 1
+            elif i < n and (j == m or best[i][j] == best[i + 1][j]):
+                steps.append((i, None))
+                i += 1
+            else:
+                steps.append((i, j))
+                j += 1
+        if len(steps) >= n + m:
+            return False  # nothing in common: not the same table
+        for i, j in reversed(steps):
+            if j is None:
+                seg = self.seg(key)
+                self.send([{'deleteTable%s' % ('Row' if rows else 'Column'): {
+                    'tableCellLocation': self._at(seg, k, i, rows)}}])
+            else:
+                self._add_line(key, k, i, want[j], rows)
         return True
 
     def _at(self, seg, k, i, rows):
