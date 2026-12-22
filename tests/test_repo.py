@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 from support import new_service  # noqa: F401  (puts the scripts on the path)
 from gdoclib import __version__
@@ -91,3 +92,16 @@ def test_no_private_paths_or_secrets():
     for name in TEXT:
         found = bad.search(read(ROOT, name))
         assert not found, '%s: %s' % (name, found and found.group(0)[:12])
+
+
+def test_the_token_benchmark_runs():
+    done = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'bench_tokens.py')],
+                          capture_output=True, encoding='utf-8', timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert '| Add a section |' in done.stdout
+
+
+def test_eight_evals():
+    with open(os.path.join(ROOT, 'evals', 'evals.json'), encoding='utf-8') as f:
+        data = json.load(f)
+    assert data['skill_name'] == 'gdoc-surgical' and len(data['evals']) == 8
