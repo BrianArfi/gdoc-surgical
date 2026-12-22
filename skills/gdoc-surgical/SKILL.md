@@ -84,7 +84,7 @@ If an edit was already lost, say so and restore it from the document's Version h
 ## First-time setup
 
 1. Try without an account: `gdoc.py demo`
-2. Sign in once: `gdoc.py auth` (it prints the steps, see [references/setup.md](references/setup.md))
+2. Sign in once: `gdoc.py auth`. It prints the steps for the person ([references/setup.md](references/setup.md)). When the file is downloaded, run it again in the background: a browser window asks for their yes
 3. Check: `gdoc.py doctor DOC`
 
 ## References

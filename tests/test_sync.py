@@ -6,7 +6,7 @@ import pytest
 
 from support import api, dump, emulator, model, new_service, run, service_text
 
-from gdoclib import GdocError, sync
+from gdoclib import Change, GdocError, differ, sync
 
 
 def call(s, command, *argv):
@@ -274,6 +274,18 @@ def test_delete_guard(pulled):
     code, out = push(s, path, '--allow-delete')
     assert code == 0, out
     assert 'Design review' not in service_text(s, doc_id)
+
+
+def test_a_change_late_in_a_long_line_shows_the_words_that_differ():
+    long = 'Public launch is planned for the week after the pilot, and support is ready from **5 March** in both offices'
+    was, new = differ(long, long.replace('5 March', '6 March'))
+    assert '5 March' in was and '6 March' in new and was != new and max(len(was), len(new)) < 60
+    assert was.startswith('...') and differ('Open', 'Done') == ('Open', 'Done')
+    assert differ(long, long + ' and one more')[1].endswith('and one more')
+    head = differ('A' * 200 + ' one', 'B' * 200 + ' one')
+    assert head[0] != head[1] and len(head[0]) <= 120
+    line = Change('change ', 'Open', 'Done')
+    assert line == 'change "Open" -> "Done"' and line.back == 'change "Done" -> "Open"'
 
 
 def test_undo_of_a_push(pulled):

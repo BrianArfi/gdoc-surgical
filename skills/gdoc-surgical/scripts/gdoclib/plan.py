@@ -8,7 +8,7 @@ import difflib
 import re
 import unicodedata
 
-from . import AMBIGUOUS, ERROR, NOT_FOUND, GdocError, md, model, short, u16
+from . import AMBIGUOUS, ERROR, NOT_FOUND, Change, GdocError, md, model, short, u16
 from .blocks import (TEXT_FIELDS, delete_blocks, fill_cell, insert_blocks, new_column_text_index,
                      new_row_text_index, para_spec, paragraph_style, restore_paragraph,
                      text_style)
@@ -298,8 +298,7 @@ def op_replace(ctx, op):
         old = m.text
         loose = len(old) == len(find) and any(x.lower() != y.lower() for x, y in zip(old, find))
         edit_flow(ctx.batch, m.flow, m.start, m.end, new, loose)
-        ctx.batch.lines.append('%s: "%s" -> "%s"' % (model.place(ctx.doc, m.para),
-                                                     short(old, 50), short(new, 50)))
+        ctx.batch.lines.append(Change(model.place(ctx.doc, m.para) + ': ', short(old, 50), short(new, 50)))
 
 
 def op_link(ctx, op):
@@ -400,8 +399,8 @@ def op_set_cell(ctx, op):
                         'or edit the cell in the browser.', NOT_FOUND)
     flow = model.Flow(table.seg, cell.paras)
     edit_flow(ctx.batch, flow, 0, len(flow.text) - 1, new)
-    ctx.batch.lines.append('%s: "%s" -> "%s"' % (
-        model.place(ctx.doc, cell.paras[0]), short(cell.text, 50), short(new, 50)))
+    ctx.batch.lines.append(Change(
+        model.place(ctx.doc, cell.paras[0]) + ': ', short(cell.text, 50), short(new, 50)))
 
 
 def op_add_row(ctx, op):

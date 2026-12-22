@@ -349,7 +349,8 @@ def test_undo_twice_takes_back_two_writes(doc_id):
     run(s, 'replace', doc_id, '--find', 'two week', '--with', 'three week')
     run(s, 'delete', doc_id, '--section', 'Risks', '--expect', 'Payments')
     run(s, 'undo', doc_id)
-    run(s, 'undo', doc_id)
+    code, out = run(s, 'undo', doc_id)
+    assert '"three week" -> "two week"' in out          # what undo did, not what it took back
     assert dump(s, doc_id) == before
     with pytest.raises(GdocError) as err:
         run(s, 'undo', doc_id)

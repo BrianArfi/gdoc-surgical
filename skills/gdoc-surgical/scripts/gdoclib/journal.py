@@ -87,7 +87,7 @@ def _save(doc_id, entries):
 
 def record(doc_id, before, after, lines):
     """Remember one write. `after` is None when we cannot tell what was ours."""
-    entry = {'lines': lines}
+    entry = {'lines': lines, 'back': [getattr(line, 'back', line) for line in lines]}
     if after is None:
         entry['unavailable'] = True
     else:
@@ -199,7 +199,7 @@ class Rewind(object):
         self.doc, self.predict = doc, predict
         self.out = []
         self.seen, self.notes = {}, []
-        self.lines = ['undo: %s' % line for line in entry['lines']]
+        self.lines = ['undo: %s' % line for line in entry.get('back') or entry['lines']]
         for part in entry['segments']:
             self._segment(tuple(part['key']), part['before'], part['after'])
 

@@ -26,8 +26,10 @@ Then sign in:
 gdoc.py auth
 ```
 
-It finds the newest `client_secret*.json`, or waits up to 10 minutes for one.
-It opens a Google page. "Google hasn't verified this app" is expected for your
+It uses the newest `client_secret*.json` that reached Downloads in the last hour.
+Without one it waits up to 10 minutes at a terminal. Started by an agent it
+prints the steps and stops, so run it again when the file is there.
+Then it opens a Google page. "Google hasn't verified this app" is expected for your
 own app: choose Advanced, then continue. To name the file yourself:
 `auth --client FILE`. On a remote machine: `auth --no-browser`, open the printed
 link, and paste back the address the browser ends on.

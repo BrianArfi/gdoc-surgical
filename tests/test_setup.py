@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import sys
 import threading
 import urllib.parse
 import urllib.request
@@ -168,7 +169,20 @@ def test_sign_in_waits_for_the_downloaded_file_and_uses_the_browser(home, google
     monkeypatch.setattr(webbrowser, 'open', browse)
     client_json(home / 'Downloads', google)
     code, out = call('auth', '--wait', '20')
-    assert code == OK and 'Five steps' in out and 'OK token saved' in out
+    assert code == OK and 'Using the client file' in out and 'OK token saved' in out
+
+
+def test_without_a_terminal_sign_in_never_waits_for_a_file(home, google, monkeypatch):
+    (home / 'Downloads').mkdir(exist_ok=True)
+    old = client_json(home / 'Downloads', google)
+    os.utime(old, (1, 1))                                   # last year's download is not this one
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(''))
+    monkeypatch.setattr(auth, 'wait_for_client', lambda folder, seconds, since=None, real=auth.wait_for_client:
+                        real(folder, seconds, since) if seconds == 0 else pytest.fail('it waited'))
+    out = io.StringIO()
+    with pytest.raises(GdocError) as caught:
+        commands.run('auth', [], out=out)
+    assert 'Five steps' in out.getvalue() and 'again when the file is in' in caught.value.message
 
 
 def test_a_missing_client_path_says_what_to_run():
@@ -182,6 +196,14 @@ def test_an_expired_token_is_refreshed_and_saved(home, google):
     assert auth.FileToken(str(path)).token() == TOKEN
     assert google.forms[0]['grant_type'] == 'refresh_token'
     assert json.loads(path.read_text(encoding='utf-8'))['token'] == TOKEN
+
+
+def test_a_typo_gets_the_nearest_word_not_a_wall(capsys):
+    assert cli.main(['replace', 'demo', '--fnd', 'x']) == NOT_FOUND
+    flag = capsys.readouterr().err
+    assert 'Did you mean --find?' in flag and flag.count('\n') == 1 and len(flag) < 160
+    assert cli.main(['set-cel', 'demo']) == NOT_FOUND
+    assert 'Did you mean set-cell?' in capsys.readouterr().err
 
 
 def test_no_revoke_address_anywhere():

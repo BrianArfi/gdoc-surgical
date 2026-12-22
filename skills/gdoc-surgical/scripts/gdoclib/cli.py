@@ -1,11 +1,10 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 """Command line: the read commands. The writing ones live in commands.py."""
-import argparse
 import os
 import re
 import sys
 
-from . import NOT_FOUND, OK, GdocError, __version__, md, model
+from . import NOT_FOUND, OK, GdocError, Parser, __version__, did_you_mean, md, model
 
 COMMANDS = ('outline', 'find', 'read')
 CAP = 20
@@ -103,7 +102,7 @@ def markdown(doc, args, tab):
 
 
 def build_parser(command):
-    p = argparse.ArgumentParser(prog='gdoc.py ' + command)
+    p = Parser(prog='gdoc.py ' + command)
     p.add_argument('words', nargs='*', help='DOC' + (' "text"' if command == 'find' else ''))
     p.add_argument('--id', help='document id, URL or demo')
     p.add_argument('--tab')
@@ -198,8 +197,8 @@ def main(argv=None):
               'gdoc.py COMMAND --help lists its flags.' % ', '.join(names))
         return OK
     if not argv or argv[0] not in names:
-        print('Usage: gdoc.py {%s} DOC (DOC = id, URL or demo)' % ','.join(names),
-              file=sys.stderr)
+        print('%sUsage: gdoc.py COMMAND DOC (DOC = id, URL or demo). All commands: gdoc.py --help' % (
+            'ERROR no command "%s".%s ' % (argv[0], did_you_mean(argv[0], names)) if argv else ''), file=sys.stderr)
         return NOT_FOUND
     try:
         if argv[0] in commands.NAMES:

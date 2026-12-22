@@ -1,10 +1,9 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 """The commands that write, plus list-tables, undo and auth."""
-import argparse
 import copy
 import sys
 
-from . import CONFLICT, ERROR, NOT_FOUND, OK, GdocError, journal, model, plan, short
+from . import CONFLICT, ERROR, NOT_FOUND, OK, GdocError, Parser, journal, model, plan, short
 
 WRITES = tuple(sorted(plan.OPS)) + tuple(sorted(plan.ALIASES)) + ('apply',)
 NAMES = WRITES + ('list-tables', 'undo', 'auth')
@@ -26,13 +25,14 @@ def _common(p):
 
 
 def build_parser(command):
-    p = argparse.ArgumentParser(prog='gdoc.py ' + command)
+    p = Parser(prog='gdoc.py ' + command)
     if command == 'auth':
         p.add_argument('--client', help='OAuth client JSON from Google Cloud Console')
         p.add_argument('--credentials', help='same as --client')
         p.add_argument('--account', default='default')
         p.add_argument('--token', help='where to write the token file')
-        p.add_argument('--wait', type=int, default=600)
+        p.add_argument('--wait', type=int, metavar='SECONDS',
+                       help='how long to wait for the client file and for the sign-in')
         p.add_argument('--no-browser', action='store_true')
         p.add_argument('--with-comments', action='store_true')
         return p

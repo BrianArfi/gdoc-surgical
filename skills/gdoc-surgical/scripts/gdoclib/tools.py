@@ -1,13 +1,12 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 """doctor, alias and demo."""
-import argparse
 import glob
 import json
 import os
 import re
 import sys
 
-from . import ERROR, NOT_FOUND, OK, GdocError, auth
+from . import ERROR, NOT_FOUND, OK, GdocError, Parser, auth
 
 NAMES = ('doctor', 'alias', 'demo')
 PROBE = 'gdoc-surgical-doctor-probe'  # no such document: a 404 proves the API answers
@@ -196,7 +195,7 @@ def demo(args, out):
 
 def run(command, argv, out=None):
     out = out or sys.stdout
-    p = argparse.ArgumentParser(prog='gdoc.py ' + command)
+    p = Parser(prog='gdoc.py ' + command)
     if command == 'alias':
         p.add_argument('words', nargs='*', help='NAME DOC (nothing lists them)')
         p.add_argument('--remove', metavar='NAME')

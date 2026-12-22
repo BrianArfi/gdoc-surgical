@@ -6,7 +6,6 @@ document: on blocks, then on the rows and cells of a table. Every change is
 applied to an emulated copy of the live document, so the indexes of the next
 one are true, and all requests go out as one write.
 """
-import argparse
 import copy
 import difflib
 import hashlib
@@ -16,8 +15,8 @@ import re
 import sys
 import time
 
-from . import (CONFLICT, NOT_FOUND, OK, GdocError, blocks, commands, emulator, journal, md,
-               model, plan, short, u16)
+from . import (CONFLICT, NOT_FOUND, OK, Change, GdocError, Parser, blocks, commands, differ, emulator,
+               journal, md, model, plan, short, u16)
 
 NAMES = ('pull', 'diff', 'push')
 _HEADER = re.compile(r'^<!--\s*gdoc:\s*(\S+)\s+base\s+([0-9a-f]+)\s*-->\s*$')
@@ -424,7 +423,7 @@ class Plan(object):
         def change(was, now, new):
             if was.kind == 'p':
                 ops.append((now.k, 0, lambda: change_paragraph(self.apply, key, now.k, was, new)))
-                lines.append((now.k, 'change %s -> %s' % (_quote(was), _quote(new))))
+                lines.append((now.k, Change('change ', *differ(was.line, new.line))))
             else:
                 self._table_merge(key, was, now, new, ops, lines)
 
@@ -590,8 +589,7 @@ class Plan(object):
                     start = cur if _cell_sig(cur) != _cell_sig(old) else old
                     keep[r][c] = new
                     steps.append((r, 0, -c, lambda r=r, c=c, a=start, b=new: set_cell(r, c, a, b)))
-                    lines.append((k, '%s: cell "%s" -> "%s"' % (
-                        name, short(cur[0], 30), short(new[0], 30))))
+                    lines.append((k, Change('%s: cell ' % name, *differ(cur[0], new[0]))))
         for i in sorted(mine_new):
             add_rows(i, [ours[j] for j in mine_new[i]])
         for at, rows in list(added.items()):
@@ -740,7 +738,7 @@ def _size(characters):
 
 
 def build_parser(command):
-    p = argparse.ArgumentParser(prog='gdoc.py ' + command)
+    p = Parser(prog='gdoc.py ' + command)
     if command == 'pull':
         p.add_argument('words', nargs='*', help='DOC')
         p.add_argument('-o', '--out')

@@ -9,7 +9,7 @@ import os
 import sys
 import time
 
-from . import ERROR, GdocError
+from . import ERROR, NOT_FOUND, GdocError
 
 DOCS_SCOPE = 'https://www.googleapis.com/auth/documents'
 DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
@@ -268,14 +268,22 @@ def sign_in(args, out=sys.stdout):
         raise GdocError('No OAuth client file at %s. Run gdoc.py auth with no --client to '
                         'see the setup steps.' % path, ERROR)
     client = None if path else saved_client(token_path(args))
+    # An agent's command must come back at once: only a person at a terminal is kept waiting.
+    patient = args.wait is not None or getattr(sys.stdin, 'isatty', lambda: False)()
+    wait = 600 if args.wait is None else args.wait
     if not path and not client:
-        out.write(SETUP_STEPS + '\nWaiting up to %d minutes for client_secret*.json in %s ...\n'
-                  % (args.wait // 60, downloads_dir()))
+        path = wait_for_client(downloads_dir(), 0, time.time() - 3600)
+    if not path and not client:
+        out.write(SETUP_STEPS + '\n')
+        if patient:
+            out.write('Waiting up to %d minutes for client_secret*.json in %s ...\n' % (wait // 60, downloads_dir()))
         out.flush()
-        path = wait_for_client(downloads_dir(), args.wait)
+        path = wait_for_client(downloads_dir(), wait) if patient else None
         if not path:
-            raise GdocError('No client file arrived. Run: gdoc.py auth --client FILE')
-        out.write('Found %s\n' % path)
+            raise GdocError('%s Run gdoc.py auth again when the file is in %s, or: gdoc.py auth --client FILE' % (
+                'No client file arrived.' if patient else 'No client file yet.', downloads_dir()), NOT_FOUND)
+    if path:
+        out.write('Using the client file %s\n' % path)
     client = client or read_client(path)
     scopes = [DOCS_SCOPE] + ([DRIVE_SCOPE] if args.with_comments else [])
     if args.with_comments:
@@ -315,7 +323,7 @@ def sign_in(args, out=sys.stdout):
             out.flush()
             webbrowser.open(url)
             server.timeout = 5
-            deadline = time.time() + args.wait
+            deadline = time.time() + wait
             while 'path' not in got and time.time() < deadline:
                 server.handle_request()
             if 'path' not in got:
